@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &5159940448731975995
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_Name
+      value: AmberGirl_Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cf782107365173b44b0bd8c2e290ff2e, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6328747628242474670, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_Quality
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6328747628242474670, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: m_SkinnedMotionVectors
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6328747628242474670, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 05d4fd657e6a115429704262d9a12d86, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7935031219955312565}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4827760060194365786}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2383858454846545594}
+  m_SourcePrefab: {fileID: 100100000, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+--- !u!137 &1175421979993032597 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6328747628242474670, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+  m_PrefabInstance: {fileID: 5159940448731975995}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &5429832268482604138 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 9ab77437f0531134c9f22f6b34dd7b38, type: 3}
+  m_PrefabInstance: {fileID: 5159940448731975995}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7935031219955312565
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5429832268482604138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f72a3b82901bf488e39e143c8dfec8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AmberDays.Player.PlayerAnimator
+  speedDamp: 0.08
+  applyTurnRotation: 1
+--- !u!114 &4827760060194365786
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5429832268482604138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b2f85e19a918604bb58e5543bde15c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AmberDays.Player.CharacterSockets
+  leftHand: {fileID: 0}
+  rightHand: {fileID: 0}
+  carry: {fileID: 0}
+--- !u!114 &2383858454846545594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5429832268482604138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21de776c62e3ec94dada4c65a9e71917, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AmberDays.Player.CharacterFace
+  face: {fileID: 1175421979993032597}
+  autoBlink: 1
+  blinkInterval: {x: 2.2, y: 5}
+  blinkDuration: 0.16

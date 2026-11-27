@@ -1,0 +1,2544 @@
+{
+ "_readme": "Amber Days 실내 디오라마 씬 데이터. three.js 프로토타입(reference/index.html)을 실행해 기본 배치 상태에서 추출. unity* 필드는 이미 Unity 좌표계로 변환된 값이니 그대로 쓰면 됨.",
+ "units": "1 unit = 1 m (캐릭터 키 약 1.48)",
+ "coordinateConversion": {
+  "rule": "unity.position = (-three.x, three.y, three.z); unity.rotationY = -three.rotationY",
+  "modelForward": "모든 가구/캐릭터의 정면은 로컬 +Z",
+  "note": "three.js(오른손) → Unity(왼손). X축 반전으로 화면에 보이는 배치는 동일하게 유지됨."
+ },
+ "room": {
+  "floorUnity": {
+   "xMin": -6.3,
+   "xMax": 6.0,
+   "zMin": -5.0,
+   "zMax": 5.3
+  },
+  "floorTopY": 0,
+  "wallHeight": 3.6,
+  "wallThickness": 0.3,
+  "walls": [
+   {
+    "id": "back_wall",
+    "innerPlane": "z = -5.0",
+    "spansX": [
+     -6.3,
+     6.3
+    ],
+    "note": "x는 Unity 기준. 방의 뒤쪽 벽"
+   },
+   {
+    "id": "side_wall",
+    "innerPlane": "x = +6.0 (Unity) / x = -6.0 (three)",
+    "spansZ": [
+     -5.0,
+     5.3
+    ],
+    "note": "벽난로·침대가 붙은 벽"
+   }
+  ],
+  "openSides": [
+   "Unity -X 쪽",
+   "+Z 쪽(카메라 쪽)"
+  ],
+  "windows": [
+   {
+    "id": "big_window",
+    "wall": "back_wall",
+    "xRangeUnity": [
+     -1.65,
+     0.85
+    ],
+    "yRange": [
+     1.05,
+     3.0
+    ],
+    "mullions": "4x3",
+    "curtain": "open/close 토글"
+   },
+   {
+    "id": "kitchen_window",
+    "wall": "back_wall",
+    "xRangeUnity": [
+     2.25,
+     3.45
+    ],
+    "yRange": [
+     1.55,
+     2.55
+    ],
+    "mullions": "2x2"
+   },
+   {
+    "id": "side_window",
+    "wall": "side_wall",
+    "zRange": [
+     0.0,
+     1.4
+    ],
+    "yRange": [
+     1.25,
+     2.7
+    ],
+    "mullions": "2x2"
+   }
+  ],
+  "walkBoundsUnity": {
+   "xMin": -6.05,
+   "xMax": 5.72,
+   "zMin": -4.72,
+   "zMax": 5.05
+  },
+  "invisibleRoofShadowCaster": {
+   "note": "지붕은 화면에 안 보이지만 그림자는 드리움(햇빛이 창문으로만 들어오게). URP: MeshRenderer Shadows Only",
+   "centerUnity": [
+    -0.15,
+    4.02,
+    0.15
+   ],
+   "size": [
+    13.2,
+    0.12,
+    11.2
+   ]
+  }
+ },
+ "fixedFixtures": [
+  {
+   "id": "fireplace",
+   "label": "벽난로",
+   "movable": false,
+   "colliderUnity": {
+    "type": "box",
+    "center": [
+     5.375,
+     -2
+    ],
+    "halfExtents": [
+     0.625,
+     1.05
+    ]
+   },
+   "approxHeight": 3.6
+  },
+  {
+   "id": "apple_crate",
+   "label": "사과 상자",
+   "movable": false,
+   "colliderUnity": {
+    "type": "circle",
+    "center": [
+     1.25,
+     -4.55
+    ],
+    "radius": 0.32
+   },
+   "approxHeight": 0.37
+  },
+  {
+   "id": "kitchen_counter",
+   "label": "주방 카운터(오븐·싱크 포함)",
+   "movable": false,
+   "colliderUnity": {
+    "type": "box",
+    "center": [
+     3.75,
+     -4.625
+    ],
+    "halfExtents": [
+     2.2,
+     0.375
+    ]
+   },
+   "approxHeight": 0.93
+  },
+  {
+   "id": "window_seat",
+   "label": "창가 벤치",
+   "movable": false,
+   "colliderUnity": {
+    "type": "box",
+    "center": [
+     -0.4,
+     -4.69
+    ],
+    "halfExtents": [
+     1.35,
+     0.31
+    ]
+   },
+   "approxHeight": 0.62
+  },
+  {
+   "id": "desk",
+   "label": "작업 책상",
+   "movable": false,
+   "colliderUnity": {
+    "type": "box",
+    "center": [
+     -3.035,
+     -4.62
+    ],
+    "halfExtents": [
+     0.915,
+     0.38
+    ]
+   },
+   "approxHeight": 0.81
+  },
+  {
+   "id": "bookshelf",
+   "label": "책장",
+   "movable": false,
+   "colliderUnity": {
+    "type": "box",
+    "center": [
+     -5.075,
+     -4.74
+    ],
+    "halfExtents": [
+     0.825,
+     0.26
+    ]
+   },
+   "approxHeight": 2.62
+  }
+ ],
+ "furniture": [
+  {
+   "id": "rug",
+   "label": "큰 러그",
+   "movable": true,
+   "three": {
+    "position": [
+     -3.35,
+     0,
+     -1.75
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     3.35,
+     0,
+     -1.75
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     3.35,
+     0,
+     -1.75
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 3.2,
+    "height": 0.0,
+    "depth": 2.4
+   },
+   "localBoundsUnity": {
+    "min": [
+     -1.6,
+     0.01,
+     -1.2
+    ],
+    "max": [
+     1.6,
+     0.01,
+     1.2
+    ]
+   },
+   "collidersLocalUnity": [],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 1.6,
+   "isFlatRug": true
+  },
+  {
+   "id": "rugRound",
+   "label": "둥근 러그",
+   "movable": true,
+   "three": {
+    "position": [
+     -0.9,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     0.9,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     0.9,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 2.7,
+    "height": 0.0,
+    "depth": 2.7
+   },
+   "localBoundsUnity": {
+    "min": [
+     -1.35,
+     0.011,
+     -1.35
+    ],
+    "max": [
+     1.35,
+     0.011,
+     1.35
+    ]
+   },
+   "collidersLocalUnity": [],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 1.35,
+   "isFlatRug": true
+  },
+  {
+   "id": "rugBed",
+   "label": "침대 옆 러그",
+   "movable": true,
+   "three": {
+    "position": [
+     -3.05,
+     0,
+     3.5
+    ],
+    "rotationYDeg": 90
+   },
+   "unity": {
+    "position": [
+     3.05,
+     0,
+     3.5
+    ],
+    "rotationYDeg": -90.0
+   },
+   "unityDefault": {
+    "position": [
+     3.05,
+     0,
+     3.5
+    ],
+    "rotationYDeg": -90.0
+   },
+   "sizeMeters": {
+    "width": 1.0,
+    "height": 0.0,
+    "depth": 1.9
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.5,
+     0.01,
+     -0.95
+    ],
+    "max": [
+     0.5,
+     0.01,
+     0.95
+    ]
+   },
+   "collidersLocalUnity": [],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 1,
+   "isFlatRug": true
+  },
+  {
+   "id": "rugCat",
+   "label": "작은 러그",
+   "movable": true,
+   "three": {
+    "position": [
+     4.6,
+     0,
+     2.7
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     -4.6,
+     0,
+     2.7
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     -4.6,
+     0,
+     2.7
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 2,
+    "height": 0.0,
+    "depth": 2
+   },
+   "localBoundsUnity": {
+    "min": [
+     -1,
+     0.012,
+     -1
+    ],
+    "max": [
+     1,
+     0.012,
+     1
+    ]
+   },
+   "collidersLocalUnity": [],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 1,
+   "isFlatRug": true
+  },
+  {
+   "id": "armchair",
+   "label": "안락의자",
+   "movable": true,
+   "three": {
+    "position": [
+     -3.95,
+     0,
+     -1.9
+    ],
+    "rotationYDeg": -90
+   },
+   "unity": {
+    "position": [
+     3.95,
+     0,
+     -1.9
+    ],
+    "rotationYDeg": 90.0
+   },
+   "unityDefault": {
+    "position": [
+     3.95,
+     0,
+     -1.9
+    ],
+    "rotationYDeg": 90.0
+   },
+   "sizeMeters": {
+    "width": 1.12,
+    "height": 1.069,
+    "depth": 0.984
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.53,
+     -0.0,
+     -0.514
+    ],
+    "max": [
+     0.59,
+     1.069,
+     0.47
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "box",
+     "center": [
+      0,
+      0
+     ],
+     "halfExtents": [
+      0.48,
+      0.48
+     ]
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.75,
+   "isFlatRug": false
+  },
+  {
+   "id": "sidetable",
+   "label": "작은 탁자",
+   "movable": true,
+   "three": {
+    "position": [
+     -3.95,
+     0,
+     -3.25
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     3.95,
+     0,
+     -3.25
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     3.95,
+     0,
+     -3.25
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 0.59,
+    "height": 0.736,
+    "depth": 0.6
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.295,
+     0,
+     -0.3
+    ],
+    "max": [
+     0.295,
+     0.736,
+     0.3
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.34
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.4,
+   "isFlatRug": false
+  },
+  {
+   "id": "table",
+   "label": "식탁",
+   "movable": true,
+   "three": {
+    "position": [
+     -0.9,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     0.9,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     0.9,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 1.64,
+    "height": 4.765,
+    "depth": 1.64
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.82,
+     0.01,
+     -0.82
+    ],
+    "max": [
+     0.82,
+     4.775,
+     0.82
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.82
+    }
+   ],
+   "pointLightsLocalUnity": [
+    {
+     "localPosition": [
+      0,
+      2.7,
+      0
+     ],
+     "color": "#ffc98a",
+     "distance": 9,
+     "decay": 1.4
+    }
+   ],
+   "editSelectRadius": 0.95,
+   "isFlatRug": false
+  },
+  {
+   "id": "chair1",
+   "label": "식탁 의자",
+   "movable": true,
+   "three": {
+    "position": [
+     -2.05,
+     0,
+     0.95
+    ],
+    "rotationYDeg": 70.8
+   },
+   "unity": {
+    "position": [
+     2.05,
+     0,
+     0.95
+    ],
+    "rotationYDeg": -70.8
+   },
+   "unityDefault": {
+    "position": [
+     2.05,
+     0,
+     0.95
+    ],
+    "rotationYDeg": -70.8
+   },
+   "sizeMeters": {
+    "width": 0.5,
+    "height": 1.09,
+    "depth": 0.48
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.25,
+     0,
+     -0.24
+    ],
+    "max": [
+     0.25,
+     1.09,
+     0.24
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.34
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "chair2",
+   "label": "식탁 의자",
+   "movable": true,
+   "three": {
+    "position": [
+     0.2,
+     0,
+     1.9
+    ],
+    "rotationYDeg": -116.6
+   },
+   "unity": {
+    "position": [
+     -0.2,
+     0,
+     1.9
+    ],
+    "rotationYDeg": 116.6
+   },
+   "unityDefault": {
+    "position": [
+     -0.2,
+     0,
+     1.9
+    ],
+    "rotationYDeg": 116.6
+   },
+   "sizeMeters": {
+    "width": 0.5,
+    "height": 1.09,
+    "depth": 0.48
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.25,
+     0,
+     -0.24
+    ],
+    "max": [
+     0.25,
+     1.09,
+     0.24
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.34
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "deskchair",
+   "label": "책상 의자",
+   "movable": true,
+   "three": {
+    "position": [
+     3.05,
+     0,
+     -3.72
+    ],
+    "rotationYDeg": 180
+   },
+   "unity": {
+    "position": [
+     -3.05,
+     0,
+     -3.72
+    ],
+    "rotationYDeg": -180.0
+   },
+   "unityDefault": {
+    "position": [
+     -3.05,
+     0,
+     -3.72
+    ],
+    "rotationYDeg": -180.0
+   },
+   "sizeMeters": {
+    "width": 0.5,
+    "height": 1.09,
+    "depth": 0.48
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.25,
+     0,
+     -0.24
+    ],
+    "max": [
+     0.25,
+     1.09,
+     0.24
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.34
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "bed",
+   "label": "침대",
+   "movable": true,
+   "three": {
+    "position": [
+     -4.85,
+     0,
+     3.5
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     4.85,
+     0,
+     3.5
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     4.85,
+     0,
+     3.5
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 2.375,
+    "height": 1.63,
+    "depth": 1.852
+   },
+   "localBoundsUnity": {
+    "min": [
+     -1.205,
+     -0.0,
+     -0.926
+    ],
+    "max": [
+     1.17,
+     1.63,
+     0.926
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "box",
+     "center": [
+      -0.04,
+      0
+     ],
+     "halfExtents": [
+      1.19,
+      0.83
+     ]
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 1.35,
+   "isFlatRug": false
+  },
+  {
+   "id": "night",
+   "label": "협탁",
+   "movable": true,
+   "three": {
+    "position": [
+     -5.65,
+     0,
+     1.98
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     5.65,
+     0,
+     1.98
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     5.65,
+     0,
+     1.98
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 0.575,
+    "height": 0.94,
+    "depth": 0.51
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.3,
+     0,
+     -0.25
+    ],
+    "max": [
+     0.275,
+     0.94,
+     0.26
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "box",
+     "center": [
+      0.025,
+      0
+     ],
+     "halfExtents": [
+      0.33,
+      0.28
+     ]
+    }
+   ],
+   "pointLightsLocalUnity": [
+    {
+     "localPosition": [
+      0.07,
+      0.95,
+      0.1
+     ],
+     "color": "#ffc98a",
+     "distance": 5,
+     "decay": 1.4
+    }
+   ],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "logs",
+   "label": "장작 바구니",
+   "movable": true,
+   "three": {
+    "position": [
+     -5.45,
+     0,
+     -0.35
+    ],
+    "rotationYDeg": 17.2
+   },
+   "unity": {
+    "position": [
+     5.45,
+     0,
+     -0.35
+    ],
+    "rotationYDeg": -17.2
+   },
+   "unityDefault": {
+    "position": [
+     5.45,
+     0,
+     -0.35
+    ],
+    "rotationYDeg": -17.2
+   },
+   "sizeMeters": {
+    "width": 0.662,
+    "height": 0.5,
+    "depth": 0.68
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.331,
+     -0.0,
+     -0.34
+    ],
+    "max": [
+     0.331,
+     0.5,
+     0.34
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.36
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "plant",
+   "label": "큰 화분",
+   "movable": true,
+   "three": {
+    "position": [
+     5.5,
+     0,
+     -3.7
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     -5.5,
+     0,
+     -3.7
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     -5.5,
+     0,
+     -3.7
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 1.699,
+    "height": 2.255,
+    "depth": 1.534
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.905,
+     0,
+     -0.817
+    ],
+    "max": [
+     0.794,
+     2.255,
+     0.717
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.36
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.6,
+   "isFlatRug": false
+  },
+  {
+   "id": "plant2",
+   "label": "화분",
+   "movable": true,
+   "three": {
+    "position": [
+     2,
+     0,
+     4.8
+    ],
+    "rotationYDeg": 28.6
+   },
+   "unity": {
+    "position": [
+     -2,
+     0,
+     4.8
+    ],
+    "rotationYDeg": -28.6
+   },
+   "unityDefault": {
+    "position": [
+     -2,
+     0,
+     4.8
+    ],
+    "rotationYDeg": -28.6
+   },
+   "sizeMeters": {
+    "width": 0.792,
+    "height": 1.006,
+    "depth": 0.801
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.39,
+     -0.0,
+     -0.398
+    ],
+    "max": [
+     0.402,
+     1.006,
+     0.403
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.28
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "catbed",
+   "label": "고양이 바구니",
+   "movable": true,
+   "three": {
+    "position": [
+     4.6,
+     0,
+     2.7
+    ],
+    "rotationYDeg": 22.9
+   },
+   "unity": {
+    "position": [
+     -4.6,
+     0,
+     2.7
+    ],
+    "rotationYDeg": -22.9
+   },
+   "unityDefault": {
+    "position": [
+     -4.6,
+     0,
+     2.7
+    ],
+    "rotationYDeg": -22.9
+   },
+   "sizeMeters": {
+    "width": 1.69,
+    "height": 0.286,
+    "depth": 1.45
+   },
+   "localBoundsUnity": {
+    "min": [
+     -1.14,
+     -0.0,
+     -0.55
+    ],
+    "max": [
+     0.55,
+     0.286,
+     0.9
+    ]
+   },
+   "collidersLocalUnity": [],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.6,
+   "isFlatRug": false
+  },
+  {
+   "id": "crate",
+   "label": "간식 상자",
+   "movable": true,
+   "three": {
+    "position": [
+     5.5,
+     0,
+     1.35
+    ],
+    "rotationYDeg": -17.2
+   },
+   "unity": {
+    "position": [
+     -5.5,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 17.2
+   },
+   "unityDefault": {
+    "position": [
+     -5.5,
+     0,
+     1.35
+    ],
+    "rotationYDeg": 17.2
+   },
+   "sizeMeters": {
+    "width": 0.62,
+    "height": 0.42,
+    "depth": 0.52
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.31,
+     0,
+     -0.26
+    ],
+    "max": [
+     0.31,
+     0.42,
+     0.26
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.36
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "cushion1",
+   "label": "방석",
+   "movable": true,
+   "three": {
+    "position": [
+     3.3,
+     0,
+     4
+    ],
+    "rotationYDeg": 22.9
+   },
+   "unity": {
+    "position": [
+     -3.3,
+     0,
+     4
+    ],
+    "rotationYDeg": -22.9
+   },
+   "unityDefault": {
+    "position": [
+     -3.3,
+     0,
+     4
+    ],
+    "rotationYDeg": -22.9
+   },
+   "sizeMeters": {
+    "width": 0.7,
+    "height": 0.16,
+    "depth": 0.7
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.35,
+     0,
+     -0.35
+    ],
+    "max": [
+     0.35,
+     0.16,
+     0.35
+    ]
+   },
+   "collidersLocalUnity": [],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.45,
+   "isFlatRug": false
+  },
+  {
+   "id": "cushion2",
+   "label": "방석",
+   "movable": true,
+   "three": {
+    "position": [
+     2.6,
+     0,
+     4.45
+    ],
+    "rotationYDeg": -17.2
+   },
+   "unity": {
+    "position": [
+     -2.6,
+     0,
+     4.45
+    ],
+    "rotationYDeg": 17.2
+   },
+   "unityDefault": {
+    "position": [
+     -2.6,
+     0,
+     4.45
+    ],
+    "rotationYDeg": 17.2
+   },
+   "sizeMeters": {
+    "width": 0.6,
+    "height": 0.14,
+    "depth": 0.6
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.3,
+     -0.0,
+     -0.3
+    ],
+    "max": [
+     0.3,
+     0.14,
+     0.3
+    ]
+   },
+   "collidersLocalUnity": [],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.4,
+   "isFlatRug": false
+  },
+  {
+   "id": "easel",
+   "label": "이젤",
+   "movable": true,
+   "three": {
+    "position": [
+     4.4,
+     0,
+     -1.6
+    ],
+    "rotationYDeg": -31.5
+   },
+   "unity": {
+    "position": [
+     -4.4,
+     0,
+     -1.6
+    ],
+    "rotationYDeg": 31.5
+   },
+   "unityDefault": {
+    "position": [
+     -4.4,
+     0,
+     -1.6
+    ],
+    "rotationYDeg": 31.5
+   },
+   "sizeMeters": {
+    "width": 0.964,
+    "height": 1.726,
+    "depth": 0.806
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.482,
+     -0.013,
+     -0.676
+    ],
+    "max": [
+     0.482,
+     1.713,
+     0.13
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.45
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.6,
+   "isFlatRug": false
+  },
+  {
+   "id": "stool",
+   "label": "물감 스툴",
+   "movable": true,
+   "three": {
+    "position": [
+     5.15,
+     0,
+     -1
+    ],
+    "rotationYDeg": 17.2
+   },
+   "unity": {
+    "position": [
+     -5.15,
+     0,
+     -1
+    ],
+    "rotationYDeg": -17.2
+   },
+   "unityDefault": {
+    "position": [
+     -5.15,
+     0,
+     -1
+    ],
+    "rotationYDeg": -17.2
+   },
+   "sizeMeters": {
+    "width": 0.4,
+    "height": 0.551,
+    "depth": 0.4
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.2,
+     -0.001,
+     -0.2
+    ],
+    "max": [
+     0.2,
+     0.55,
+     0.2
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.25
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.35,
+   "isFlatRug": false
+  },
+  {
+   "id": "lamp",
+   "label": "스탠드 조명",
+   "movable": true,
+   "three": {
+    "position": [
+     5.75,
+     0,
+     0.35
+    ],
+    "rotationYDeg": 0
+   },
+   "unity": {
+    "position": [
+     -5.75,
+     0,
+     0.35
+    ],
+    "rotationYDeg": 0.0
+   },
+   "unityDefault": {
+    "position": [
+     -5.75,
+     0,
+     0.35
+    ],
+    "rotationYDeg": 0.0
+   },
+   "sizeMeters": {
+    "width": 0.512,
+    "height": 1.97,
+    "depth": 0.52
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.256,
+     0,
+     -0.26
+    ],
+    "max": [
+     0.256,
+     1.97,
+     0.26
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "circle",
+     "center": [
+      0,
+      0
+     ],
+     "radius": 0.2
+    }
+   ],
+   "pointLightsLocalUnity": [
+    {
+     "localPosition": [
+      0,
+      1.6,
+      0
+     ],
+     "color": "#ffc98a",
+     "distance": 7,
+     "decay": 1.4
+    }
+   ],
+   "editSelectRadius": 0.3,
+   "isFlatRug": false
+  },
+  {
+   "id": "trunk",
+   "label": "트렁크",
+   "movable": true,
+   "three": {
+    "position": [
+     5.45,
+     0,
+     4.6
+    ],
+    "rotationYDeg": -8.6
+   },
+   "unity": {
+    "position": [
+     -5.45,
+     0,
+     4.6
+    ],
+    "rotationYDeg": 8.6
+   },
+   "unityDefault": {
+    "position": [
+     -5.45,
+     0,
+     4.6
+    ],
+    "rotationYDeg": 8.6
+   },
+   "sizeMeters": {
+    "width": 1.04,
+    "height": 0.905,
+    "depth": 0.61
+   },
+   "localBoundsUnity": {
+    "min": [
+     -0.52,
+     0.01,
+     -0.305
+    ],
+    "max": [
+     0.52,
+     0.915,
+     0.305
+    ]
+   },
+   "collidersLocalUnity": [
+    {
+     "type": "box",
+     "center": [
+      0,
+      0
+     ],
+     "halfExtents": [
+      0.55,
+      0.33
+     ]
+    }
+   ],
+   "pointLightsLocalUnity": [],
+   "editSelectRadius": 0.65,
+   "isFlatRug": false
+  }
+ ],
+ "seats": [
+  {
+   "name": "안락의자에 앉기",
+   "type": "chair",
+   "furnitureId": "armchair",
+   "seatUnity": [
+    3.9,
+    -1.9
+   ],
+   "facingYDegUnity": 90.0,
+   "sitHeight": 0.52,
+   "lyingRootY": null,
+   "standUpUnity": [
+    4.3,
+    -1.05
+   ],
+   "interactUnity": [
+    3.9,
+    -1.9
+   ]
+  },
+  {
+   "name": "의자에 앉기",
+   "type": "chair",
+   "furnitureId": "chair1",
+   "seatUnity": [
+    2.05,
+    0.95
+   ],
+   "facingYDegUnity": -70.8,
+   "sitHeight": 0.5,
+   "lyingRootY": null,
+   "standUpUnity": [
+    2.824,
+    0.681
+   ],
+   "interactUnity": [
+    2.05,
+    0.95
+   ]
+  },
+  {
+   "name": "의자에 앉기",
+   "type": "chair",
+   "furnitureId": "chair2",
+   "seatUnity": [
+    -0.2,
+    1.9
+   ],
+   "facingYDegUnity": 116.6,
+   "sitHeight": 0.5,
+   "lyingRootY": null,
+   "standUpUnity": [
+    -0.933,
+    2.267
+   ],
+   "interactUnity": [
+    -0.2,
+    1.9
+   ]
+  },
+  {
+   "name": "책상 의자에 앉기",
+   "type": "chair",
+   "furnitureId": "deskchair",
+   "seatUnity": [
+    -3.05,
+    -3.72
+   ],
+   "facingYDegUnity": -180.0,
+   "sitHeight": 0.5,
+   "lyingRootY": null,
+   "standUpUnity": [
+    -3.05,
+    -2.9
+   ],
+   "interactUnity": [
+    -3.05,
+    -3.72
+   ]
+  },
+  {
+   "name": "침대에 누워 쉬기",
+   "type": "bed",
+   "furnitureId": "bed",
+   "seatUnity": [
+    4.05,
+    3.5
+   ],
+   "facingYDegUnity": -90.0,
+   "sitHeight": 0.7,
+   "lyingRootY": 1.02,
+   "standUpUnity": [
+    3.2,
+    3.5
+   ],
+   "interactUnity": [
+    3.45,
+    3.5
+   ]
+  },
+  {
+   "name": "창가에 앉기",
+   "type": "chair",
+   "furnitureId": null,
+   "seatUnity": [
+    -0.4,
+    -4.66
+   ],
+   "facingYDegUnity": 0.0,
+   "sitHeight": 0.62,
+   "lyingRootY": null,
+   "standUpUnity": [
+    -0.4,
+    -3.86
+   ],
+   "interactUnity": [
+    -0.4,
+    -4.15
+   ]
+  }
+ ],
+ "catSleepSpots": [
+  {
+   "name": "rug",
+   "furnitureId": "rug",
+   "unity": [
+    4.35,
+    0,
+    -0.95
+   ],
+   "approachUnity": null,
+   "jumpNeeded": false
+  },
+  {
+   "name": "rug2",
+   "furnitureId": "rug",
+   "unity": [
+    3,
+    0,
+    -1.35
+   ],
+   "approachUnity": null,
+   "jumpNeeded": false
+  },
+  {
+   "name": "window",
+   "furnitureId": null,
+   "unity": [
+    -0.95,
+    0.63,
+    -4.68
+   ],
+   "approachUnity": [
+    -0.95,
+    -3.9
+   ],
+   "jumpNeeded": true
+  },
+  {
+   "name": "bed",
+   "furnitureId": "bed",
+   "unity": [
+    4.25,
+    0.7,
+    3.95
+   ],
+   "approachUnity": [
+    3.25,
+    3.95
+   ],
+   "jumpNeeded": true
+  },
+  {
+   "name": "basket",
+   "furnitureId": "catbed",
+   "unity": [
+    -4.6,
+    0.2,
+    2.7
+   ],
+   "approachUnity": [
+    -4.6,
+    3.547
+   ],
+   "jumpNeeded": true
+  }
+ ],
+ "interactables": [
+  {
+   "name": "logs",
+   "seat": null,
+   "unity": [
+    5.45,
+    0,
+    -0.35
+   ],
+   "reach": 1.5,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1
+  },
+  {
+   "name": "fire",
+   "seat": null,
+   "unity": [
+    5,
+    0,
+    -2
+   ],
+   "reach": 1.8,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1.75
+  },
+  {
+   "name": "sweetpotato",
+   "seat": null,
+   "unity": [
+    5.45,
+    0,
+    -4
+   ],
+   "reach": 1.2,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1.5
+  },
+  {
+   "name": "chestnut",
+   "seat": null,
+   "unity": [
+    4.9,
+    0,
+    -4
+   ],
+   "reach": 1.2,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1.5
+  },
+  {
+   "name": "marshmallow",
+   "seat": null,
+   "unity": [
+    2.05,
+    0,
+    -4
+   ],
+   "reach": 1.2,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1.5
+  },
+  {
+   "name": "oven",
+   "seat": null,
+   "unity": [
+    3.9,
+    0,
+    -4
+   ],
+   "reach": 1.3,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1.25
+  },
+  {
+   "name": "kettle",
+   "seat": null,
+   "unity": [
+    4.15,
+    0,
+    -4
+   ],
+   "reach": 1.25,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1.5
+  },
+  {
+   "name": "seat",
+   "seat": "안락의자에 앉기",
+   "unity": [
+    3.9,
+    0,
+    -1.9
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 0.2,
+   "markerHeight": 1.25
+  },
+  {
+   "name": "seat",
+   "seat": "의자에 앉기",
+   "unity": [
+    2.05,
+    0,
+    0.95
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 0.2,
+   "markerHeight": 1.25
+  },
+  {
+   "name": "seat",
+   "seat": "의자에 앉기",
+   "unity": [
+    -0.2,
+    0,
+    1.9
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 0.2,
+   "markerHeight": 1.25
+  },
+  {
+   "name": "seat",
+   "seat": "책상 의자에 앉기",
+   "unity": [
+    -3.05,
+    0,
+    -3.72
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 0.2,
+   "markerHeight": 1.25
+  },
+  {
+   "name": "seat",
+   "seat": "침대에 누워 쉬기",
+   "unity": [
+    3.45,
+    0,
+    3.5
+   ],
+   "reach": 1.7,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 0.2,
+   "markerHeight": 1.1
+  },
+  {
+   "name": "seat",
+   "seat": "창가에 앉기",
+   "unity": [
+    -0.4,
+    0,
+    -4.15
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 0.2,
+   "markerHeight": 1.25
+  },
+  {
+   "name": "mug",
+   "seat": null,
+   "unity": [
+    3.83,
+    0.58,
+    -3.4
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 1.75,
+   "markerHeight": 0.55
+  },
+  {
+   "name": "mug",
+   "seat": null,
+   "unity": [
+    0.55,
+    0.81,
+    1.5
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 1.75,
+   "markerHeight": 0.55
+  },
+  {
+   "name": "mug",
+   "seat": null,
+   "unity": [
+    -3.5,
+    0.81,
+    -4.5
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 1.75,
+   "markerHeight": 0.55
+  },
+  {
+   "name": "book",
+   "seat": null,
+   "unity": [
+    -2.8,
+    0.81,
+    -4.6
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": true,
+   "seatedReachRadius": 1.75,
+   "markerHeight": 0.6
+  },
+  {
+   "name": "shelf",
+   "seat": null,
+   "unity": [
+    -5.05,
+    0,
+    -4
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 2.9
+  },
+  {
+   "name": "curtain",
+   "seat": null,
+   "unity": [
+    1.15,
+    0,
+    -4.05
+   ],
+   "reach": 1.1,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 2.6
+  },
+  {
+   "name": "jar",
+   "seat": null,
+   "unity": [
+    -5.5,
+    0.43,
+    1.35
+   ],
+   "reach": 1.35,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 0.85
+  },
+  {
+   "name": "cat",
+   "seat": null,
+   "unity": [
+    4.35,
+    0,
+    -0.95
+   ],
+   "reach": 1.4,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 0.8
+  },
+  {
+   "name": "easel",
+   "seat": null,
+   "unity": [
+    -4.4,
+    0,
+    -1.6
+   ],
+   "reach": 1.4,
+   "reachWhileSeated": false,
+   "seatedReachRadius": null,
+   "markerHeight": 1.95
+  }
+ ],
+ "props": {
+  "foodSources": [
+   {
+    "type": "sweetpotato",
+    "unity": [
+     5.45,
+     0.93,
+     -4.65
+    ]
+   },
+   {
+    "type": "chestnut",
+    "unity": [
+     4.9,
+     0.93,
+     -4.65
+    ]
+   },
+   {
+    "type": "marshmallow",
+    "unity": [
+     2.05,
+     0.93,
+     -4.65
+    ]
+   }
+  ],
+  "mugs": [
+   {
+    "name": "따뜻한 차 마시기",
+    "furnitureId": "sidetable",
+    "localOnFurnitureUnity": [
+     -0.12,
+     0.58,
+     -0.15
+    ],
+    "unity": [
+     3.83,
+     0.58,
+     -3.4
+    ]
+   },
+   {
+    "name": "코코아 마시기",
+    "furnitureId": "table",
+    "localOnFurnitureUnity": [
+     -0.35,
+     0.81,
+     0.15
+    ],
+    "unity": [
+     0.55,
+     0.81,
+     1.5
+    ]
+   },
+   {
+    "name": "커피 마시기",
+    "furnitureId": null,
+    "localOnFurnitureUnity": null,
+    "unity": [
+     -3.5,
+     0.81,
+     -4.5
+    ]
+   }
+  ],
+  "diaryBookUnity": [
+   -2.8,
+   0.81,
+   -4.6
+  ],
+  "kettleUnity": [
+   4.15,
+   0.94,
+   -4.66
+  ],
+  "treatJarUnity": [
+   -5.5,
+   0.43,
+   1.35
+  ],
+  "fireCenterUnity": [
+   5.62,
+   0.1,
+   -2
+  ],
+  "fireStandPointUnity": [
+   4.35,
+   0,
+   -2.0
+  ],
+  "ovenFrontStandUnity": [
+   3.9,
+   0,
+   -3.72
+  ],
+  "kettleStandUnity": [
+   4.1,
+   0,
+   -3.7
+  ],
+  "shelfStandUnity": [
+   -5.05,
+   0,
+   -3.75
+  ],
+  "curtainStandUnity": [
+   1.1,
+   0,
+   -3.95
+  ]
+ },
+ "items": {
+  "log": {
+   "name": "장작",
+   "hands": 2,
+   "rawColor": null,
+   "cookedColor": null,
+   "roastSeconds": null
+  },
+  "treat": {
+   "name": "고양이 간식",
+   "hands": 1,
+   "rawColor": null,
+   "cookedColor": null,
+   "roastSeconds": null
+  },
+  "sweetpotato": {
+   "name": "고구마",
+   "hands": 1,
+   "rawColor": "#a0517a",
+   "cookedColor": "#5e3020",
+   "roastSeconds": 5
+  },
+  "chestnut": {
+   "name": "밤",
+   "hands": 1,
+   "rawColor": "#8a4c2a",
+   "cookedColor": "#4e2816",
+   "roastSeconds": 3.5
+  },
+  "marshmallow": {
+   "name": "마시멜로",
+   "hands": 1,
+   "rawColor": "#fffaf3",
+   "cookedColor": "#d9944c",
+   "roastSeconds": 3
+  }
+ },
+ "player": {
+  "spawnUnity": [
+   -2.2,
+   0,
+   2.6
+  ],
+  "spawnYawDegUnity": 131.8,
+  "walkSpeed": 3.2,
+  "runSpeed": 5.2,
+  "radius": 0.28,
+  "hipHeight": 0.55
+ },
+ "cat": {
+  "radius": 0.2,
+  "walkSpeed": 0.8,
+  "followSpeed": 1.6,
+  "startSpot": "rug",
+  "startState": "sleep"
+ },
+ "camera": {
+  "projection": "orthographic",
+  "orthoSizeLandscape": 7.6,
+  "orthoSizePortraitRule": "max(7.6, 10.6/aspect)",
+  "eulerUnity": [
+   35.5,
+   135,
+   0
+  ],
+  "yawRangeDeg": [
+   103.5,
+   166.5
+  ],
+  "pitchRangeDeg": [
+   23,
+   54
+  ],
+  "distance": 60,
+  "target": {
+   "idle": "방 중앙(0.1,0.9,0)에서 플레이어 쪽으로 28%",
+   "focused": "플레이어 (+0.8 높이)"
+  },
+  "zoom": {
+   "idle": 1.0,
+   "interacting": 1.85,
+   "readingOrPainting": 2.2,
+   "edit": 1.0,
+   "userWheelRange": [
+    0.75,
+    2.6
+   ]
+  },
+  "smoothing": "지수 감쇠: 위치 3/s, 줌 2.6/s"
+ },
+ "lighting": {
+  "tonemapping": "ACES",
+  "exposureDay": 1.0,
+  "exposureNight": 1.3,
+  "sunKeys": [
+   {
+    "hour": 5.2,
+    "color": "#6a5aa0",
+    "intensity": 0
+   },
+   {
+    "hour": 6.3,
+    "color": "#ff8a5a",
+    "intensity": 0.8
+   },
+   {
+    "hour": 8,
+    "color": "#ffd0a0",
+    "intensity": 2.1
+   },
+   {
+    "hour": 12,
+    "color": "#fff1dc",
+    "intensity": 2.5
+   },
+   {
+    "hour": 15,
+    "color": "#ffcf96",
+    "intensity": 2.5
+   },
+   {
+    "hour": 17.3,
+    "color": "#ffa860",
+    "intensity": 2.1
+   },
+   {
+    "hour": 18.6,
+    "color": "#ff6e40",
+    "intensity": 0.9
+   },
+   {
+    "hour": 19.5,
+    "color": "#6a5aa0",
+    "intensity": 0
+   }
+  ],
+  "moon": {
+   "color": "#9fb4f0",
+   "intensity": 1.0,
+   "directionFromUnity": [
+    7,
+    9.5,
+    -5.5
+   ]
+  },
+  "sunPathThree": "a=clamp((t-6)/13,0,1); dir=normalize(lerp((-1,0,-0.25),(-0.45,0,-1),a)); elev=0.2+0.6*sin(a*PI) rad; pos=dir*cos(elev)*13 + up*sin(elev)*13  (Unity에선 x 부호 반전)",
+  "daylightFactor": "up = smoothstep(5.4,7,t) * (1 - smoothstep(18.2,19.6,t))",
+  "hemisphereAmbient": {
+   "daySky": "#fff0dc",
+   "dayGround": "#6b4a36",
+   "dayIntensity": 1.3,
+   "nightSky": "#6a7ab4",
+   "nightGround": "#3a2a2a",
+   "nightIntensity": 1.0
+  },
+  "fillDirectional": {
+   "day": {
+    "color": "#ffe2c4",
+    "intensity": 0.9
+   },
+   "night": {
+    "color": "#8a98cc",
+    "intensity": 0.5
+   },
+   "directionFromUnity": [
+    -8,
+    6,
+    9
+   ]
+  },
+  "lampsOnRule": "t<12 ? 1-smoothstep(6.2,7.6,t) : smoothstep(16.8,18.3,t)",
+  "lampIntensity": {
+   "pendant": "0.5+6.5*lamps",
+   "deskLamp": "0.6+4.2*lamps",
+   "floorLamp": "6*lamps",
+   "nightstand": "4.5*lamps",
+   "fireplace": "heat*(7..9 flicker)"
+  },
+  "deskLampUnity": {
+   "position": [
+    -2.72,
+    1.25,
+    -4.55
+   ],
+   "color": "#ffc070",
+   "distance": 4.5
+  },
+  "backgroundGradientKeys": [
+   {
+    "hour": 0,
+    "gradient": [
+     "#161b33",
+     "#22284a",
+     "#302c48"
+    ]
+   },
+   {
+    "hour": 5,
+    "gradient": [
+     "#1c2140",
+     "#2a2c50",
+     "#3a3050"
+    ]
+   },
+   {
+    "hour": 6.6,
+    "gradient": [
+     "#f0c8b4",
+     "#e3b19c",
+     "#a98078"
+    ]
+   },
+   {
+    "hour": 9,
+    "gradient": [
+     "#ece0c4",
+     "#ddc7a4",
+     "#b99a78"
+    ]
+   },
+   {
+    "hour": 15,
+    "gradient": [
+     "#e9d7b8",
+     "#d9bf9a",
+     "#b8946f"
+    ]
+   },
+   {
+    "hour": 17.6,
+    "gradient": [
+     "#efb98c",
+     "#d48a6c",
+     "#86545a"
+    ]
+   },
+   {
+    "hour": 19.4,
+    "gradient": [
+     "#3b3460",
+     "#4a3a5c",
+     "#3a2e44"
+    ]
+   },
+   {
+    "hour": 21,
+    "gradient": [
+     "#161b33",
+     "#22284a",
+     "#302c48"
+    ]
+   },
+   {
+    "hour": 24,
+    "gradient": [
+     "#161b33",
+     "#22284a",
+     "#302c48"
+    ]
+   }
+  ],
+  "windowShafts": "창문 사각형을 해 방향으로 바닥까지 투영한 가산 혼합 볼륨. 위 0.15 → 바닥 0 알파. 커튼과 해 높이에 따라 투명도 변화. 큰 창 빛줄기 안에 먼지 입자."
+ },
+ "timeOfDay": {
+  "startHour": 15,
+  "realSecondsPerGameHour": 30,
+  "phaseButtonHours": [
+   7,
+   12,
+   17.5,
+   21.5
+  ],
+  "labels": {
+   "0-5": "밤",
+   "5-10": "아침",
+   "10-16": "낮",
+   "16-19.5": "저녁",
+   "19.5-24": "밤"
+  },
+  "sleepSkip": "밤(night>0.6)에 침대에 3.5초 누워 있으면 화면 페이드 후 7:18"
+ },
+ "palette": {
+  "hair": "#f0b4aa",
+  "hairD": "#e0968f",
+  "skin": "#fcdcce",
+  "blush": "#f2a49c",
+  "cream": "#fdeedb",
+  "creamD": "#eccaa4",
+  "brown": "#915e4b",
+  "brownD": "#5c3a2b",
+  "orange": "#ff851c",
+  "eye": "#aac41a",
+  "gold": "#c79a5e",
+  "bow": "#e39d95",
+  "woodD": "#4e3122",
+  "wood": "#6e4630",
+  "woodM": "#8a5a3c",
+  "woodL": "#b8875a",
+  "olive": "#7d7b43",
+  "oliveL": "#9c9a5e",
+  "oliveD": "#5d5c30",
+  "sage": "#a9ab7c",
+  "maple": "#b8572f",
+  "mapleL": "#cf7a44",
+  "mapleD": "#8e3f25",
+  "mustard": "#d3a148",
+  "plaster": "#f1e4cb",
+  "creamW": "#f6ecd8",
+  "stone": "#c7b8a4",
+  "stoneD": "#9c8c7c",
+  "iron": "#2f2a27",
+  "brass": "#c49a52",
+  "terra": "#b8643e",
+  "grassA": "#b9a95e",
+  "grassB": "#99904c",
+  "trunk": "#6c4530",
+  "mapleT": [
+   "#d8572c",
+   "#c8452b",
+   "#e9783a",
+   "#b93a2b"
+  ],
+  "ginkgo": [
+   "#f0c02f",
+   "#f5d35a",
+   "#e2a821"
+  ],
+  "ginger": "#eb9a50",
+  "gingerD": "#c9733a"
+ },
+ "outdoor": {
+  "groundY": -0.32,
+  "trees": [
+   {
+    "type": "maple",
+    "world": [
+     8.8,
+     -0.32,
+     -8.3
+    ],
+    "scale": 1.35
+   },
+   {
+    "type": "ginkgo",
+    "world": [
+     3.4,
+     -0.32,
+     -8.7
+    ],
+    "scale": 1.3
+   },
+   {
+    "type": "maple",
+    "world": [
+     -1.9,
+     -0.32,
+     -8.5
+    ],
+    "scale": 1.35
+   },
+   {
+    "type": "ginkgo",
+    "world": [
+     -6.4,
+     -0.32,
+     -7.6
+    ],
+    "scale": 1.1
+   },
+   {
+    "type": "ginkgo",
+    "world": [
+     9.7,
+     -0.32,
+     -3
+    ],
+    "scale": 1.25
+   },
+   {
+    "type": "maple",
+    "world": [
+     9.6,
+     -0.32,
+     2.6
+    ],
+    "scale": 1.2
+   },
+   {
+    "type": "maple",
+    "world": [
+     7.101,
+     -0.32,
+     4.851
+    ],
+    "scale": 0.9
+   },
+   {
+    "type": "ginkgo",
+    "world": [
+     -8.197,
+     -0.32,
+     -4.019
+    ],
+    "scale": 0.85
+   }
+  ],
+  "note": "창밖과 벽 너머로 보이는 단풍·은행나무, 낙엽은 바람(-X 방향, Unity에선 +X)으로 흩날리다 바깥 땅에 쌓임. 방 안으로는 들어오지 않음."
+ }
+}

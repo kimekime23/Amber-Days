@@ -1,0 +1,57 @@
+# Unity 생성 폴더
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# 빌드·크래시
+*.apk
+*.aab
+*.unitypackage
+sysinfo.txt
+crashlytics-build.properties
+
+# 다른 버전 관리·도구
+.plastic/
+.claude/
+
+# 중복·용량 큰 작업 결과물 (원본은 Assets에 있음)
+/Handoff/export_fbx/
+/CharacterWork/export/
+/CharacterWork/renders/
+
+# Blender 자동 백업·파이썬 캐시
+*.blend1
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db

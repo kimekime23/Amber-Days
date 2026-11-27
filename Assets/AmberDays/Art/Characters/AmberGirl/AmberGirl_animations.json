@@ -1,0 +1,879 @@
+{
+ "fps": 30,
+ "character": "AmberGirl.fbx",
+ "clips": [
+  {
+   "name": "Add_Firewood",
+   "file": "Animations/AmberGirl@Add_Firewood.fbx",
+   "frames": 52,
+   "seconds": 1.7333,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.48077,
+     "function": "OnPropDetach",
+     "param": "Carry_Socket"
+    },
+    {
+     "time": 0.5,
+     "function": "OnInteractionHit",
+     "param": "LogIntoFire"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "LogPair",
+     "socket": "Carry_Socket",
+     "from": 0.0,
+     "to": 0.4808
+    }
+   ],
+   "notes": "Kneeling: push the hugged logs into the hearth (release f25), dust off hands with two claps."
+  },
+  {
+   "name": "Carry",
+   "file": "Animations/AmberGirl@Carry.fbx",
+   "frames": 60,
+   "seconds": 2.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "LogPair",
+     "socket": "Carry_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Hugging a two-handed item at Carry_Socket. Also usable as an upper-body layer over Walk/Run."
+  },
+  {
+   "name": "Close_Book",
+   "file": "Animations/AmberGirl@Close_Book.fbx",
+   "frames": 40,
+   "seconds": 1.3333,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.45,
+     "function": "OnPropSwap",
+     "param": "BookClosed"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "BookOpen",
+     "socket": "Carry_Socket",
+     "from": 0.0,
+     "to": 0.425
+    },
+    {
+     "prop": "BookClosed",
+     "socket": "LeftHand_Socket",
+     "from": 0.45,
+     "to": 1.0
+    }
+   ],
+   "notes": "Reading pose -> close the book (swap at f18), hold it in the left hand."
+  },
+  {
+   "name": "Drink",
+   "file": "Animations/AmberGirl@Drink.fbx",
+   "frames": 80,
+   "seconds": 2.6667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.375,
+     "function": "OnInteractionHit",
+     "param": "Sip"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Mug",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Standing: sip from the mug, 'ahh' with happy eyes (interactions: mug.drink)."
+  },
+  {
+   "name": "Eat_Food",
+   "file": "Animations/AmberGirl@Eat_Food.fbx",
+   "frames": 84,
+   "seconds": 2.8,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.21429,
+     "function": "OnInteractionHit",
+     "param": "Bite"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Skewer",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Standing: bite the roasted food, chew, little happy bounce (interactions: food.eat)."
+  },
+  {
+   "name": "Feed_Cat",
+   "file": "Animations/AmberGirl@Feed_Cat.fbx",
+   "frames": 116,
+   "seconds": 3.8667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.27586,
+     "function": "OnInteractionHit",
+     "param": "OfferTreat"
+    },
+    {
+     "time": 0.46552,
+     "function": "OnPropDetach",
+     "param": "RightHand_Socket"
+    },
+    {
+     "time": 0.47414,
+     "function": "OnInteractionHit",
+     "param": "CatEat"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Treat",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 0.4655
+    }
+   ],
+   "notes": "Kneel, offer a treat on the open palm, the cat eats it (treat detaches f54), happy."
+  },
+  {
+   "name": "Flip_Food",
+   "file": "Animations/AmberGirl@Flip_Food.fbx",
+   "frames": 30,
+   "seconds": 1.0,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.5,
+     "function": "OnInteractionHit",
+     "param": "Flip"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Skewer",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Kneeling: lift the skewer, flip it with a wrist twist, put it back. Starts/ends in Roast_Food pose."
+  },
+  {
+   "name": "Hold_Cat",
+   "file": "Animations/AmberGirl@Hold_Cat.fbx",
+   "frames": 90,
+   "seconds": 3.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "CatHeld",
+     "socket": "Carry_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Standing loop: cuddling the cat at Carry_Socket, gentle rocking."
+  },
+  {
+   "name": "Idle",
+   "file": "Animations/AmberGirl@Idle.fbx",
+   "frames": 90,
+   "seconds": 3.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Neutral breathing idle, 2 blinks."
+  },
+  {
+   "name": "Idle_Relax",
+   "file": "Animations/AmberGirl@Idle_Relax.fbx",
+   "frames": 120,
+   "seconds": 4.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Hands behind back, rocking heel-toe, looking around with a soft smile."
+  },
+  {
+   "name": "Kneel_Down",
+   "file": "Animations/AmberGirl@Kneel_Down.fbx",
+   "frames": 30,
+   "seconds": 1.0,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Stand -> squat on toes -> knees down -> sit on the heels (feet roll flat), in front of the fireplace / low target."
+  },
+  {
+   "name": "Kneel_Idle",
+   "file": "Animations/AmberGirl@Kneel_Idle.fbx",
+   "frames": 90,
+   "seconds": 3.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Kneeling (sitting on the heels) breathing loop - the resting state between fireplace actions."
+  },
+  {
+   "name": "Kneel_Up",
+   "file": "Animations/AmberGirl@Kneel_Up.fbx",
+   "frames": 28,
+   "seconds": 0.9333,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Kneel -> stand (reverse path; extra clip so the kneeling state has an exit)."
+  },
+  {
+   "name": "Lie_Down",
+   "file": "Animations/AmberGirl@Lie_Down.fbx",
+   "frames": 48,
+   "seconds": 1.6,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "bed_blend",
+   "events": [],
+   "curves": {
+    "RootBlend": [
+     [
+      0.0,
+      0
+     ],
+     [
+      0.20833,
+      0
+     ],
+     [
+      0.70833,
+      1
+     ],
+     [
+      1.0,
+      1
+     ]
+    ]
+   },
+   "props": [],
+   "notes": "From sitting on the bed's foot edge (RootBlend 0) lie back to the lying point (RootBlend 1)."
+  },
+  {
+   "name": "Light_Fire",
+   "file": "Animations/AmberGirl@Light_Fire.fbx",
+   "frames": 78,
+   "seconds": 2.6,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.26923,
+     "function": "OnInteractionHit",
+     "param": "Spark"
+    },
+    {
+     "time": 0.35897,
+     "function": "OnInteractionHit",
+     "param": "Spark"
+    },
+    {
+     "time": 0.46154,
+     "function": "OnInteractionHit",
+     "param": "Spark"
+    },
+    {
+     "time": 0.5641,
+     "function": "OnInteractionHit",
+     "param": "Ignite"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Match",
+     "socket": "RightHand_Socket",
+     "from": 0.0769,
+     "to": 0.8974
+    }
+   ],
+   "notes": "Kneeling: strike a match (fast strokes 0.5-1.4 s), touch it to the kindling (ignite 1.45 s), happy eyes, shake it out."
+  },
+  {
+   "name": "Look_Out_Window",
+   "file": "Animations/AmberGirl@Look_Out_Window.fbx",
+   "frames": 120,
+   "seconds": 4.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "On tiptoes, hands on the sill (~0.44 m high, front edge 0.16 m ahead, window/wall plane >= 0.47 m ahead), looking left and right."
+  },
+  {
+   "name": "Open_Book",
+   "file": "Animations/AmberGirl@Open_Book.fbx",
+   "frames": 42,
+   "seconds": 1.4,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.52381,
+     "function": "OnPropSwap",
+     "param": "BookOpen"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "BookClosed",
+     "socket": "LeftHand_Socket",
+     "from": 0.0,
+     "to": 0.5
+    },
+    {
+     "prop": "BookOpen",
+     "socket": "Carry_Socket",
+     "from": 0.5238,
+     "to": 1.0
+    }
+   ],
+   "notes": "Closed book in the left hand -> open it with the right hand (swap to open-book prop at f22) -> reading pose."
+  },
+  {
+   "name": "Pet_Cat",
+   "file": "Animations/AmberGirl@Pet_Cat.fbx",
+   "frames": 116,
+   "seconds": 3.8667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.25862,
+     "function": "OnInteractionHit",
+     "param": "PetStart"
+    },
+    {
+     "time": 0.68966,
+     "function": "OnInteractionHit",
+     "param": "PetEnd"
+    }
+   ],
+   "curves": {},
+   "props": [],
+   "notes": "Kneel beside the cat (right-front) and stroke its head with the right hand (1.0-2.7 s)."
+  },
+  {
+   "name": "Pick_Up",
+   "file": "Animations/AmberGirl@Pick_Up.fbx",
+   "frames": 44,
+   "seconds": 1.4667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.52273,
+     "function": "OnPropAttach",
+     "param": "Carry_Socket"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "LogPair",
+     "socket": "Carry_Socket",
+     "from": 0.5455,
+     "to": 1.0
+    }
+   ],
+   "notes": "Squat-reach to an item about 0.17 m high, 0.2 m ahead (basket/crate top), hug it to the chest. Ends in Carry."
+  },
+  {
+   "name": "Play_With_Cat",
+   "file": "Animations/AmberGirl@Play_With_Cat.fbx",
+   "frames": 126,
+   "seconds": 4.2,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Wand",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Kneel and swish a teaser wand for the cat, giggling."
+  },
+  {
+   "name": "Pour_Drink",
+   "file": "Animations/AmberGirl@Pour_Drink.fbx",
+   "frames": 80,
+   "seconds": 2.6667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.3,
+     "function": "OnInteractionHit",
+     "param": "PourStart"
+    },
+    {
+     "time": 0.65,
+     "function": "OnInteractionHit",
+     "param": "PourEnd"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Mug",
+     "socket": "LeftHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    },
+    {
+     "prop": "Kettle",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Standing: mug in the left hand, kettle in the right, pour 0.8-1.7 s."
+  },
+  {
+   "name": "Put_Down",
+   "file": "Animations/AmberGirl@Put_Down.fbx",
+   "frames": 44,
+   "seconds": 1.4667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.54545,
+     "function": "OnPropDetach",
+     "param": "Carry_Socket"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "LogPair",
+     "socket": "Carry_Socket",
+     "from": 0.0,
+     "to": 0.5227
+    }
+   ],
+   "notes": "Carry -> squat and place the item ~0.17 m high in front -> stand."
+  },
+  {
+   "name": "Read_Book",
+   "file": "Animations/AmberGirl@Read_Book.fbx",
+   "frames": 120,
+   "seconds": 4.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.61667,
+     "function": "OnInteractionHit",
+     "param": "PageTurn"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "BookOpen",
+     "socket": "Carry_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Standing loop: reading an open book held with both hands, page turn at 2.5 s. Usable as upper-body layer when seated."
+  },
+  {
+   "name": "Roast_Food",
+   "file": "Animations/AmberGirl@Roast_Food.fbx",
+   "frames": 60,
+   "seconds": 2.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Skewer",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Kneeling loop: skewer held into the fire, slowly turning it."
+  },
+  {
+   "name": "Run",
+   "file": "Animations/AmberGirl@Run.fbx",
+   "frames": 14,
+   "seconds": 0.4667,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.0,
+     "function": "OnFootstep",
+     "param": "L"
+    },
+    {
+     "time": 0.5,
+     "function": "OnFootstep",
+     "param": "R"
+    }
+   ],
+   "curves": {},
+   "props": [],
+   "notes": "Light SD run. In-place. Native ground speed 1.241 m/s (stride 0.44 m/cycle-foot travel 0.22). Drive Animator speed = moveSpeed / 1.241 to keep feet planted."
+  },
+  {
+   "name": "Sit_Down",
+   "file": "Animations/AmberGirl@Sit_Down.fbx",
+   "frames": 45,
+   "seconds": 1.5,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "seat_blend",
+   "events": [],
+   "curves": {
+    "RootBlend": [
+     [
+      0.0,
+      0
+     ],
+     [
+      0.28889,
+      0
+     ],
+     [
+      0.46667,
+      0.55
+     ],
+     [
+      0.64444,
+      1
+     ],
+     [
+      1.0,
+      1
+     ]
+    ]
+   },
+   "props": [],
+   "notes": "Hop backward onto a seat. Game: lerp root from standUp point (RootBlend 0) to seat point + sitHeight (RootBlend 1)."
+  },
+  {
+   "name": "Sit_Drink",
+   "file": "Animations/AmberGirl@Sit_Drink.fbx",
+   "frames": 96,
+   "seconds": 3.2,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "seat",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Mug",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Seated: two sips from a mug in the right hand, happy 'ahh'."
+  },
+  {
+   "name": "Sit_Eat",
+   "file": "Animations/AmberGirl@Sit_Eat.fbx",
+   "frames": 96,
+   "seconds": 3.2,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "seat",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Cookie",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Seated: two bites of a snack, chewing with happy eyes."
+  },
+  {
+   "name": "Sit_Idle",
+   "file": "Animations/AmberGirl@Sit_Idle.fbx",
+   "frames": 120,
+   "seconds": 4.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "seat",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Seated loop, legs swinging alternately. Root = seat surface."
+  },
+  {
+   "name": "Sleep",
+   "file": "Animations/AmberGirl@Sleep.fbx",
+   "frames": 120,
+   "seconds": 4.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "bed",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Lying on the back, slow breathing. Root = lying point on the mattress; head toward root +Y(Blender)/-Z(Unity)."
+  },
+  {
+   "name": "Stand_Up",
+   "file": "Animations/AmberGirl@Stand_Up.fbx",
+   "frames": 42,
+   "seconds": 1.4,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "seat_blend",
+   "events": [],
+   "curves": {
+    "RootBlend": [
+     [
+      0.0,
+      1
+     ],
+     [
+      0.2381,
+      1
+     ],
+     [
+      0.42857,
+      0.5
+     ],
+     [
+      0.59524,
+      0
+     ],
+     [
+      1.0,
+      0
+     ]
+    ]
+   },
+   "props": [],
+   "notes": "Hop forward off a seat. Game: lerp root from seat (RootBlend 1) to standUp point (0)."
+  },
+  {
+   "name": "Stretch",
+   "file": "Animations/AmberGirl@Stretch.fbx",
+   "frames": 80,
+   "seconds": 2.6667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Big morning stretch on tiptoes with a yawn."
+  },
+  {
+   "name": "Turn_Left",
+   "file": "Animations/AmberGirl@Turn_Left.fbx",
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false,
+   "rootMotionRotation": true,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "In-place stepping turn of 90 deg; enable root-motion rotation for this clip."
+  },
+  {
+   "name": "Turn_Right",
+   "file": "Animations/AmberGirl@Turn_Right.fbx",
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false,
+   "rootMotionRotation": true,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "In-place stepping turn of 90 deg; enable root-motion rotation for this clip."
+  },
+  {
+   "name": "Wake_Up",
+   "file": "Animations/AmberGirl@Wake_Up.fbx",
+   "frames": 96,
+   "seconds": 3.2,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "bed_blend",
+   "events": [],
+   "curves": {
+    "RootBlend": [
+     [
+      0.0,
+      1
+     ],
+     [
+      0.64583,
+      1
+     ],
+     [
+      0.89583,
+      0
+     ],
+     [
+      1.0,
+      0
+     ]
+    ]
+   },
+   "props": [],
+   "notes": "Lying (RootBlend 1) -> sit up, yawn, rub eyes -> scoot to the bed's foot edge and sit (RootBlend 0). Follow with Stand_Up."
+  },
+  {
+   "name": "Walk",
+   "file": "Animations/AmberGirl@Walk.fbx",
+   "frames": 20,
+   "seconds": 0.6667,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.0,
+     "function": "OnFootstep",
+     "param": "L"
+    },
+    {
+     "time": 0.5,
+     "function": "OnFootstep",
+     "param": "R"
+    }
+   ],
+   "curves": {},
+   "props": [],
+   "notes": "Bouncy toddler walk. In-place. Native ground speed 0.375 m/s (stride 0.30 m/cycle-foot travel 0.15). Drive Animator speed = moveSpeed / 0.375 to keep feet planted."
+  },
+  {
+   "name": "Wave",
+   "file": "Animations/AmberGirl@Wave.fbx",
+   "frames": 64,
+   "seconds": 2.1333,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [],
+   "notes": "Cheerful right-hand wave with a smile."
+  },
+  {
+   "name": "Write_Desk",
+   "file": "Animations/AmberGirl@Write_Desk.fbx",
+   "frames": 90,
+   "seconds": 3.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "seat",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "Pen",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Seated at a desk (top ~0.215 m above the seat, front edge 0.15 m ahead), writing in the diary with the right hand."
+  }
+ ],
+ "nativeSpeeds": {
+  "Walk": 0.375,
+  "Run": 1.2405
+ }
+}

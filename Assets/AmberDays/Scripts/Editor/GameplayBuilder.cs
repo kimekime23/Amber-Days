@@ -20,6 +20,7 @@ namespace AmberDays.EditorTools
     {
         public const string RootName = "[Gameplay]";
         public const string CharacterPrefab = "Assets/AmberDays/Prefabs/Characters/AmberGirl_Player.prefab";
+        public const string CatPrefab = "Assets/AmberDays/Prefabs/Characters/Cat.prefab";
         const string MatDir = "Assets/AmberDays/Art/Materials";
 
         public static void Build(SceneLayout L)
@@ -69,6 +70,14 @@ namespace AmberDays.EditorTools
             // 고양이
             var catGo = new GameObject("Cat");
             catGo.transform.SetParent(root, false);
+            var catPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CatPrefab);
+            if (catPrefab != null)
+            {
+                // 리깅 모델: 자식 Animator가 있으면 CatBrain이 CatAnimatorDriver를, 없으면 임시 몸을 붙임
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(catPrefab, catGo.transform);
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+            }
             var cat = catGo.AddComponent<CatBrain>();
             cat.layoutJson = layoutJson;
 

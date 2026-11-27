@@ -59,6 +59,15 @@ namespace AmberDays.EditorTools
                 yield return new WaitForSeconds(3f);
                 yield return Again("일어나기", () => p.Seat == null);
                 yield return Step("jar", 0, "고양이 간식 꺼내기", () => p.Held != null && p.Held.type == "treat");
+                // 고양이가 높은 잠자리에 있으면 간식을 보고 내려와 따라올 때까지 기다림(5단계 follow)
+                var cat = FindFirstObjectByType<Cat.CatBrain>();
+                if (cat != null && cat.Elevation > 0.1f && cat.Spot != null && cat.Spot.approachPoint != null)
+                {
+                    var a = cat.Spot.approachPoint.position;
+                    p.transform.position = new Vector3(a.x, 0f, a.z) + (new Vector3(a.x, 0f, a.z) - new Vector3(cat.Position.x, 0f, cat.Position.z)).normalized * 1.2f;
+                }
+                for (float w = 0f; cat != null && (cat.Elevation > 0.1f || cat.state == Cat.CatBrain.State.Jump) && w < 8f; w += Time.deltaTime)
+                    yield return null;
                 yield return Step("cat", 0, "간식 주기", () => p.Held == null);
                 yield return new WaitForSeconds(3.5f);
                 yield return Step("cat", 0, "쓰다듬기", () => true);

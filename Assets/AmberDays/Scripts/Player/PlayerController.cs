@@ -102,7 +102,9 @@ namespace AmberDays.Player
             else speed = Anim.Damp(speed, 0f, 10f, dt);
 
             // 앉으면 루트를 좌석 윗면 높이로(클립의 루트 = 좌석면)
-            p.y = Anim.Damp(p.y, Seat != null ? Seat.sitHeight : 0f, 8f, dt);
+            // 일어날 때는 좌석 높이를 유지하다가 옆으로 비켜서는 동안 바닥으로(침대 위에서 꺼지지 않게)
+            if (Action != null && Action.holdHeight.HasValue) p.y = Mathf.Lerp(Action.holdHeight.Value, 0f, Action.moveK);
+            else p.y = Anim.Damp(p.y, Seat != null ? Seat.sitHeight : 0f, 8f, dt);
             transform.SetPositionAndRotation(p, Quaternion.Euler(0f, Yaw, 0f));
             if (anim != null) anim.SetMoveSpeed(Action != null || Seat != null ? 0f : speed);
 
@@ -143,6 +145,7 @@ namespace AmberDays.Player
             if (a.to.HasValue)
             {
                 float k = Anim.Ease(Mathf.Clamp01((a.time - a.toDelay) / a.toDuration));
+                a.moveK = k;
                 var target = a.to.Value;
                 p.x = Mathf.Lerp(a.from.x, target.x, k);
                 p.z = Mathf.Lerp(a.from.z, target.z, k);
@@ -284,6 +287,7 @@ namespace AmberDays.Player
                 toDuration = 0.5f,
                 toDelay = bed ? 0.9f : 0f,
                 faceYaw = s.transform.eulerAngles.y,
+                holdHeight = transform.position.y,
             });
         }
 

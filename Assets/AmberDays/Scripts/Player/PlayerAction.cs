@@ -20,6 +20,8 @@ namespace AmberDays.Player
         public float toDelay;
         public Vector3? face;
         public float? faceYaw;
+        /// <summary>값이 있으면 루트 높이를 이 값에서 시작해 to 이동과 함께 바닥(0)으로 내림(좌석에서 일어날 때).</summary>
+        public float? holdHeight;
         public Action<float, float> update;
         public Action end;
 
@@ -27,6 +29,8 @@ namespace AmberDays.Player
         internal float time;
         internal Vector3 from;
         internal float targetYaw = float.NaN;
+        /// <summary>to 이동 진행도 0..1(ease 적용).</summary>
+        internal float moveK;
 
         public PlayerAction(float duration) { this.duration = duration; }
 

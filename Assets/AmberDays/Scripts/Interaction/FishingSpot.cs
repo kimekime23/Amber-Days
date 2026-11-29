@@ -1,0 +1,383 @@
+using System;
+using AmberDays.Player;
+using AmberDays.UI;
+using AmberDays.World;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+using Random = UnityEngine.Random;
+
+namespace AmberDays.Interaction
+{
+    /// <summary>
+    /// 부두 끝 낚시 미니게임: E 던지기 → 찌를 지켜보며 기다림 → 찌가 쑥 들어가면(입질) 제때 E → 물고기 카드.
+    /// - 기다리는 중 E: 너무 일러서 물고기가 달아남 / 입질 창(biteWindow)을 놓치면 놓침 / Esc: 그만두기
+    /// - 잡으면 다이어리 스탬프 fish
+    /// 화면 안내는 PlayerInteractor보다 늦게(DefaultExecutionOrder 100) 덮어씀.
+    /// </summary>
+    [DefaultExecutionOrder(100)]
+    [RequireComponent(typeof(InteractionPoint))]
+    public class FishingSpot : MonoBehaviour, IInteractable
+    {
+        public enum State { Idle, Walk, Cast, Wait, Bite, Reel, Show, Fail }
+
+        [Header("자리")]
+        [Tooltip("낚시할 때 서는 곳(정면 = 물 쪽)")]
+        public Transform standPoint;
+        [Tooltip("찌가 떨어질 곳")]
+        public Transform castTarget;
+        public float waterY = -0.18f;
+
+        [Header("타이밍(초)")]
+        public Vector2 waitRange = new Vector2(2.5f, 6f);
+        public float biteWindow = 1.0f;
+
+        [Header("머티리얼(없으면 재생 중 만듦)")]
+        public Material rodMaterial;
+        public Material lineMaterial;
+        public Material bobberMaterial;
+
+        [Serializable]
+        public struct Fish
+        {
+            public string name;
+            public Vector2 sizeCm;
+            public Color color;
+            public string note;
+        }
+
+        public Fish[] fishes =
+        {
+            new Fish { name = "피라미", sizeCm = new Vector2(8, 14), color = new Color(0.72f, 0.78f, 0.82f), note = "작지만 반짝반짝 빛나요" },
+            new Fish { name = "붕어", sizeCm = new Vector2(16, 30), color = new Color(0.62f, 0.55f, 0.32f), note = "호수의 단골손님" },
+            new Fish { name = "송어", sizeCm = new Vector2(25, 45), color = new Color(0.55f, 0.6f, 0.5f), note = "옆구리에 분홍빛 줄무늬" },
+            new Fish { name = "잉어", sizeCm = new Vector2(35, 62), color = new Color(0.86f, 0.5f, 0.22f), note = "오늘의 대어!" },
+        };
+
+        public State state { get; private set; }
+        public int Catches { get; private set; }
+        public Fish LastFish { get; private set; }
+        public float LastSizeCm { get; private set; }
+        /// <summary>테스트용: 다음 프레임에 E를 누른 것으로 처리.</summary>
+        [NonSerialized] public bool simulatePress;
+
+        PlayerController player;
+        InteractionPoint point;
+        Transform rod, rodTip, bobber, fishGo;
+        LineRenderer line;
+        float t, waitFor, castYaw;
+        Vector3 bobberRest;
+        VisualElement card;
+
+        void Awake() => point = GetComponent<InteractionPoint>();
+
+        // ------------------------------------------------------------ IInteractable
+
+        public Prompt? GetPrompt(PlayerController p)
+        {
+            if (state != State.Idle) return null;
+            if (p.Held != null) return Prompt.Off("손에 든 것을 내려놓고(Q) 낚시해요");
+            return new Prompt("낚싯대 던지기");
+        }
+
+        public void Act(PlayerController p)
+        {
+            if (state != State.Idle || p.Held != null) return;
+            player = p;
+            PlayerController.InputBlocked = true;
+            var stand = standPoint != null ? standPoint.position : transform.position;
+            stand.y = 0f;
+            var look = castTarget != null ? castTarget.position : stand + transform.forward * 3f;
+            castYaw = Anim.YawTo(stand, look);
+            player.Run(new PlayerAction(0.6f) { to = stand, toDuration = 0.5f, faceYaw = castYaw });
+            Enter(State.Walk);
+        }
+
+        // ------------------------------------------------------------ 진행
+
+        void Enter(State s)
+        {
+            state = s;
+            t = 0f;
+        }
+
+        bool Pressed()
+        {
+            if (simulatePress) { simulatePress = false; return true; }
+            var kb = Keyboard.current;
+            return kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame);
+        }
+
+        static bool Cancel()
+        {
+            var kb = Keyboard.current;
+            return kb != null && kb.escapeKey.wasPressedThisFrame;
+        }
+
+        void Update()
+        {
+            if (state == State.Idle) return;
+            float dt = Time.deltaTime;
+            t += dt;
+            bool press = Pressed();
+
+            switch (state)
+            {
+                case State.Walk:
+                    if (!player.Busy) { MakeGear(); Enter(State.Cast); }
+                    break;
+
+                case State.Cast:
+                {
+                    // 낚싯대를 뒤로 젖혔다가(0~0.35) 앞으로 휘두름(0.35~0.6), 찌는 0.5~1.1 포물선
+                    float swing = t < 0.35f ? Mathf.Lerp(-20f, -75f, Anim.Ease(t / 0.35f)) : Mathf.Lerp(-75f, -30f, Anim.Ease(Mathf.Clamp01((t - 0.35f) / 0.25f)));
+                    rod.localRotation = Quaternion.Euler(swing, 0f, 0f);
+                    float k = Mathf.Clamp01((t - 0.5f) / 0.6f);
+                    var a = rodTip.position;
+                    bobber.position = k <= 0f ? a : Vector3.Lerp(a, bobberRest, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.4f;
+                    if (t >= 1.1f)
+                    {
+                        Splash(bobberRest, 6);
+                        waitFor = Random.Range(waitRange.x, waitRange.y);
+                        Enter(State.Wait);
+                    }
+                    SetPrompt(Prompt.Off("휙—"));
+                    break;
+                }
+
+                case State.Wait:
+                    bobber.position = bobberRest + Vector3.up * Mathf.Sin(Time.time * 2.4f) * 0.012f;
+                    // 입질 직전 살짝 톡톡
+                    if (t > waitFor - 0.8f) bobber.position += Vector3.down * Mathf.Abs(Mathf.Sin(t * 22f)) * 0.012f;
+                    SetPrompt(Prompt.Off("찌를 지켜보는 중… (Esc 그만두기)"));
+                    if (press) { Fail("너무 일찍 당겼어요. 물고기가 달아났어요"); break; }
+                    if (Cancel()) { Fail("낚싯대를 거뒀어요"); break; }
+                    if (t >= waitFor)
+                    {
+                        Splash(bobberRest, 10);
+                        Enter(State.Bite);
+                    }
+                    break;
+
+                case State.Bite:
+                    bobber.position = bobberRest + Vector3.down * (0.07f + Mathf.Sin(t * 30f) * 0.02f);
+                    rod.localRotation = Quaternion.Euler(-30f + Mathf.Sin(t * 26f) * 4f, 0f, 0f);
+                    SetPrompt(new Prompt("지금! 당기기"));
+                    if (Time.frameCount % 6 == 0) Splash(bobberRest, 2);
+                    if (press) { Catch(); break; }
+                    if (t >= biteWindow) Fail("아쉽게 놓쳤어요");
+                    break;
+
+                case State.Reel:
+                {
+                    float k = Anim.Ease(Mathf.Clamp01(t / 0.9f));
+                    rod.localRotation = Quaternion.Euler(Mathf.Lerp(-30f, -70f, k), 0f, 0f);
+                    var hang = rodTip.position + Vector3.down * 0.35f;
+                    bobber.position = Vector3.Lerp(bobberRest, hang, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.6f;
+                    fishGo.position = bobber.position + Vector3.down * 0.12f;
+                    fishGo.rotation = Quaternion.Euler(0f, castYaw + 90f, 90f + Mathf.Sin(t * 18f) * 25f);
+                    SetPrompt(Prompt.Off("영차!"));
+                    if (t >= 0.9f)
+                    {
+                        Splash(bobberRest, 8);
+                        ShowCard();
+                        Enter(State.Show);
+                    }
+                    break;
+                }
+
+                case State.Show:
+                    fishGo.position = rodTip.position + Vector3.down * 0.47f;
+                    fishGo.rotation = Quaternion.Euler(0f, castYaw + 90f, 90f + Mathf.Sin(t * 10f) * 12f);
+                    SetPrompt(new Prompt("좋아요!"));
+                    if (t > 0.4f && (press || t > 6f)) Finish();
+                    break;
+
+                case State.Fail:
+                {
+                    float k = Mathf.Clamp01(t / 0.6f);
+                    bobber.position = Vector3.Lerp(bobberRest, rodTip.position, Anim.Ease(k));
+                    rod.localRotation = Quaternion.Euler(Mathf.Lerp(-30f, -20f, k), 0f, 0f);
+                    SetPrompt(null);
+                    if (t >= 0.7f) Cleanup();
+                    break;
+                }
+            }
+
+            if (line != null && rodTip != null && bobber != null) UpdateLine();
+        }
+
+        void LateUpdate()
+        {
+            // PlayerInteractor가 InputBlocked일 때 안내를 지우므로 한 번 더 덮어씀
+            if (state != State.Idle) HudView.SetPrompt(currentPrompt, false, null);
+        }
+
+        Prompt? currentPrompt;
+        void SetPrompt(Prompt? p) => currentPrompt = p;
+
+        void Catch()
+        {
+            var f = fishes[Random.Range(0, fishes.Length)];
+            LastFish = f;
+            LastSizeCm = Mathf.Round(Random.Range(f.sizeCm.x, f.sizeCm.y));
+            fishGo = MakeFish(f, LastSizeCm);
+            Enter(State.Reel);
+        }
+
+        void Fail(string msg)
+        {
+            HudView.Toast(msg);
+            Enter(State.Fail);
+        }
+
+        void Finish()
+        {
+            Catches++;
+            SaveService.LogEvent("fish");
+            if (player != null)
+            {
+                player.Happy(2f);
+                Vfx.Sparkle(player.HeadPosition);
+                Vfx.Heart(player.HeadPosition + Vector3.up * 0.35f, 0.15f);
+            }
+            Cleanup();
+        }
+
+        void Cleanup()
+        {
+            HideCard();
+            if (rod != null) Destroy(rod.gameObject);
+            if (bobber != null) Destroy(bobber.gameObject);
+            if (fishGo != null) Destroy(fishGo.gameObject);
+            if (line != null) Destroy(line.gameObject);
+            rod = rodTip = bobber = fishGo = null;
+            line = null;
+            currentPrompt = null;
+            PlayerController.InputBlocked = false;
+            Enter(State.Idle);
+        }
+
+        void OnDisable()
+        {
+            if (state != State.Idle) Cleanup();
+        }
+
+        // ------------------------------------------------------------ 소품
+
+        Material Mat(ref Material m, Color c)
+        {
+            if (m == null) m = ProcMesh.Lit(c);
+            return m;
+        }
+
+        void MakeGear()
+        {
+            // 낚싯대: 플레이어 오른쪽 손 높이에서 앞으로(로컬 +Z) 뻗음. 회전은 X축(앞뒤로 휘두름)
+            rod = new GameObject("FishingRod").transform;
+            rod.SetParent(player.transform, false);
+            rod.localPosition = new Vector3(0.16f, 0.5f, 0.12f);
+            rod.localRotation = Quaternion.Euler(-20f, 0f, 0f);
+            var rm = Mat(ref rodMaterial, new Color(0.45f, 0.3f, 0.18f));
+            var stick = ProcMesh.Primitive(PrimitiveType.Cylinder, "Stick", rod, new Vector3(0f, 0f, 0.65f), new Vector3(0.025f, 0.65f, 0.025f), rm);
+            stick.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            ProcMesh.Primitive(PrimitiveType.Cylinder, "Grip", rod, new Vector3(0f, 0f, 0.05f), new Vector3(0.045f, 0.12f, 0.045f), Mat(ref bobberMaterial, new Color(0.85f, 0.2f, 0.15f)))
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            rodTip = new GameObject("Tip").transform;
+            rodTip.SetParent(rod, false);
+            rodTip.localPosition = new Vector3(0f, 0f, 1.3f);
+
+            // 찌: 빨강/흰 두 반구
+            bobber = new GameObject("Bobber").transform;
+            ProcMesh.Primitive(PrimitiveType.Sphere, "Top", bobber, new Vector3(0f, 0.025f, 0f), Vector3.one * 0.07f, Mat(ref bobberMaterial, new Color(0.85f, 0.2f, 0.15f)), false);
+            ProcMesh.Primitive(PrimitiveType.Sphere, "Bottom", bobber, new Vector3(0f, -0.01f, 0f), new Vector3(0.065f, 0.05f, 0.065f), ProcMesh.Lit(new Color(0.96f, 0.94f, 0.9f)), false);
+            bobber.position = rodTip.position;
+
+            var target = castTarget != null ? castTarget.position : player.Position + player.Forward * 3f;
+            bobberRest = new Vector3(target.x, waterY, target.z);
+
+            line = new GameObject("FishingLine").AddComponent<LineRenderer>();
+            line.positionCount = 10;
+            line.widthMultiplier = 0.008f;
+            line.sharedMaterial = Mat(ref lineMaterial, new Color(0.95f, 0.95f, 0.92f));
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+        }
+
+        void UpdateLine()
+        {
+            var a = rodTip.position;
+            var b = bobber.position + Vector3.up * 0.04f;
+            float sag = state == State.Wait ? 0.25f : state == State.Bite ? 0.02f : 0.1f;
+            for (int i = 0; i < line.positionCount; i++)
+            {
+                float k = i / (line.positionCount - 1f);
+                line.SetPosition(i, Vector3.Lerp(a, b, k) + Vector3.down * Mathf.Sin(k * Mathf.PI) * sag);
+            }
+        }
+
+        Transform MakeFish(Fish f, float sizeCm)
+        {
+            var root = new GameObject("Fish_" + f.name).transform;
+            float s = Mathf.Lerp(0.6f, 1.6f, Mathf.InverseLerp(8f, 62f, sizeCm));
+            var m = ProcMesh.Lit(f.color, 0.6f);
+            ProcMesh.Primitive(PrimitiveType.Sphere, "Body", root, Vector3.zero, new Vector3(0.07f, 0.1f, 0.22f) * s, m, false);
+            var tail = ProcMesh.Primitive(PrimitiveType.Cube, "Tail", root, new Vector3(0f, 0f, -0.13f * s), new Vector3(0.01f, 0.08f, 0.08f) * s, m, false);
+            tail.transform.localRotation = Quaternion.Euler(45f, 0f, 0f);
+            ProcMesh.Primitive(PrimitiveType.Sphere, "Eye", root, new Vector3(0.03f * s, 0.02f * s, 0.07f * s), Vector3.one * 0.018f * s, ProcMesh.Lit(new Color(0.1f, 0.08f, 0.07f)), false);
+            ProcMesh.Primitive(PrimitiveType.Sphere, "Eye2", root, new Vector3(-0.03f * s, 0.02f * s, 0.07f * s), Vector3.one * 0.018f * s, ProcMesh.Lit(new Color(0.1f, 0.08f, 0.07f)), false);
+            return root;
+        }
+
+        void Splash(Vector3 p, int n)
+        {
+            for (int i = 0; i < n; i++)
+                Vfx.Emit(Vfx.Kind.Smoke, p + Vector3.up * 0.02f, new Color(0.92f, 0.97f, 1f), 0.05f, 0.6f,
+                    new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.6f, 1.2f), Random.Range(-0.5f, 0.5f)), 0f, 0.6f);
+        }
+
+        // ------------------------------------------------------------ 물고기 카드(UI Toolkit)
+
+        void ShowCard()
+        {
+            var hud = FindFirstObjectByType<HudView>();
+            var doc = hud != null ? hud.GetComponent<UIDocument>() : null;
+            if (doc == null || doc.rootVisualElement == null) { HudView.Toast($"{LastFish.name} {LastSizeCm:0}cm 낚았어요!", 3f); return; }
+            card = new VisualElement { pickingMode = PickingMode.Ignore };
+            card.style.position = Position.Absolute;
+            card.style.left = card.style.right = card.style.top = card.style.bottom = 0;
+            card.style.alignItems = Align.Center;
+            card.style.justifyContent = Justify.Center;
+            var win = UiKit.WoodWindow("물고기를 낚았어요!", 420f, 250f, out var body, Finish);
+            win.style.marginBottom = 120f;
+            body.style.alignItems = Align.Center;
+            body.style.justifyContent = Justify.Center;
+            UiKit.Pad(body, 16f, 12f);
+            var swatch = new VisualElement();
+            swatch.style.width = 120;
+            swatch.style.height = 44;
+            swatch.style.backgroundColor = LastFish.color;
+            UiKit.Border(swatch, 3f, UiKit.WoodD, 22f);
+            swatch.style.marginBottom = 10;
+            body.Add(swatch);
+            var name = UiKit.Text($"{LastFish.name}  ·  {LastSizeCm:0} cm", 28f, UiKit.Cocoa, true);
+            name.style.unityTextAlign = TextAnchor.MiddleCenter;
+            body.Add(name);
+            var note = UiKit.Text(LastFish.note, 17f, UiKit.Muted);
+            note.style.unityTextAlign = TextAnchor.MiddleCenter;
+            note.style.marginTop = 4;
+            body.Add(note);
+            var hint = UiKit.Text("E 놓아주기", 15f, UiKit.Amber);
+            hint.style.marginTop = 10;
+            body.Add(hint);
+            card.Add(win);
+            doc.rootVisualElement.Add(card);
+        }
+
+        void HideCard()
+        {
+            card?.RemoveFromHierarchy();
+            card = null;
+        }
+    }
+}

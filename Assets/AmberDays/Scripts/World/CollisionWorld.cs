@@ -55,10 +55,14 @@ namespace AmberDays.World
             p.z = c.center.y + w.z;
         }
 
+        /// <summary>실내가 아닌 씬(호숫가)의 걷기 영역. 있으면 Bounds 대신 이것으로 제한.</summary>
+        public static IWalkArea Area;
+
         public static void Collide(ref Vector3 p, float r)
         {
             Ensure();
             foreach (var c in cols) PushOut(ref p, r, c);
+            if (Area != null) { Area.Constrain(ref p, r); return; }
             p.x = Mathf.Clamp(p.x, Bounds.xMin + r * 0.4f, Bounds.xMax - r * 0.4f);
             p.z = Mathf.Clamp(p.z, Bounds.yMin + r * 0.4f, Bounds.yMax - r * 0.4f);
         }
@@ -66,6 +70,7 @@ namespace AmberDays.World
         public static bool Blocked(float x, float z, float r)
         {
             Ensure();
+            if (Area != null) return !Area.Inside(x, z, r);
             if (x < Bounds.xMin + r || x > Bounds.xMax - r || z < Bounds.yMin + r || z > Bounds.yMax - r) return true;
             foreach (var c in cols)
             {

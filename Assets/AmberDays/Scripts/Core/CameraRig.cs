@@ -34,8 +34,11 @@ namespace AmberDays
         public float zoomInteracting = 1.85f;
         public float zoomReading = 2.2f;
 
-        // 방 중앙 three(0.1, 0.9, 0) → Unity(-0.1, 0.9, 0)
-        static readonly Vector3 RoomCenter = new Vector3(-0.1f, 0.9f, 0f);
+        [Header("기준점 (실내는 방 중앙, 호숫가는 씬 빌더가 바꿈)")]
+        [Tooltip("방 중앙 three(0.1, 0.9, 0) → Unity(-0.1, 0.9, 0)")]
+        public Vector3 roomCenter = new Vector3(-0.1f, 0.9f, 0f);
+        [Tooltip("평소 기준점에서 플레이어 쪽으로 다가가는 비율")]
+        [Range(0f, 1f)] public float idleFollow = 0.28f;
 
         Camera cam;
         Vector3 target;
@@ -79,7 +82,15 @@ namespace AmberDays
         Vector3 Focus()
         {
             var p = (follow != null ? follow.position : spawn) + Vector3.up * 0.8f;
-            return Vector3.Lerp(RoomCenter, p, focusing && !editMode ? 1f : 0.28f);
+            return Vector3.Lerp(roomCenter, p, focusing && !editMode ? 1f : idleFollow);
+        }
+
+        /// <summary>씬 도착 등 순간이동 뒤: 감쇠 없이 바로 맞춤.</summary>
+        public void Snap()
+        {
+            if (cam == null) cam = GetComponent<Camera>();
+            target = Focus();
+            Place();
         }
 
         static float Damp(float a, float b, float lambda, float dt) => Mathf.Lerp(a, b, 1f - Mathf.Exp(-lambda * dt));

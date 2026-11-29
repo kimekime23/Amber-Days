@@ -136,6 +136,9 @@ namespace AmberDays.EditorTools
                 count++;
             }
 
+            // 호숫가로 가는 출입 지점(Build Lake와 같은 코드)
+            LakeBuilder.AddCottageExit(root);
+
             // 화면 안내
             var hud = GameObject.Find(SystemsBuilder.RootName + "/HUD");
             if (hud != null && hud.GetComponent<HudView>() == null) hud.AddComponent<HudView>();

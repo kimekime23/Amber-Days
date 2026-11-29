@@ -133,6 +133,14 @@ namespace AmberDays.UI
             fade.style.backgroundColor = (Color)new Color32(0x12, 0x0e, 0x1c, 0xff);
             fade.style.opacity = 0f;
             root.Add(fade);
+
+            // 다른 씬에서 페이드아웃하고 넘어왔으면 어두운 화면에서 시작해 밝아짐
+            if (World.SceneTravel.ConsumeArrivalFade())
+            {
+                fadeAlpha = 1f;
+                fadeTarget = 0f;
+                fade.style.opacity = 1f;
+            }
         }
 
         void OnDisable()

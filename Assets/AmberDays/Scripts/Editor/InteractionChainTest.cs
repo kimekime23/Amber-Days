@@ -78,10 +78,11 @@ namespace AmberDays.EditorTools
                 yield return Step("curtain", 0, "커튼", () => true);
                 yield return Step("curtain", 0, "커튼", () => true);
                 yield return Step("shelf", 0, "책장에서 책 꺼내 보기", () => true);
-                yield return Step("book", 0, "다이어리 펼치기", () => p.Reading);
-                yield return Again("다이어리 덮기", () => !p.Reading);
-                yield return Step("easel", 0, "이젤에서 그림 그리기", () => p.Painting);
-                yield return Again("그림 그만 그리기", () => !p.Painting);
+                yield return Step("book", 0, "다이어리 펼치기", () => p.Reading && UI.DiaryPanel.IsOpen);
+                yield return ClosePanel("다이어리 창 닫기 → 책 덮기", () => UI.DiaryPanel.Instance.Close(), () => !p.Reading && !UI.DiaryPanel.IsOpen);
+                yield return Step("easel", 0, "이젤에서 그림 그리기", () => p.Painting && UI.PaintPanel.IsOpen);
+                yield return ClosePanel("그림판 닫기", () => UI.PaintPanel.Instance.Close(true), () => !p.Painting && !UI.PaintPanel.IsOpen);
+                yield return EditMode();
                 yield return Step("marshmallow", 0, "마시멜로 꺼내기", () => p.Held != null);
                 yield return Drop();
                 Debug.Log($"[AmberDays][Chain] 결과: 통과 {ok}, 실패 {fail}\n{log}");
@@ -141,6 +142,41 @@ namespace AmberDays.EditorTools
                 while (p.Busy && Time.time - t0 < 15f) yield return null;
                 yield return new WaitForSeconds(0.3f);
                 Record(check(), $"{label}: '{text}' → {(check() ? "OK" : "결과 확인 실패")} ({Time.time - t0:0.0}s)");
+            }
+
+            /// <summary>창(다이어리·그림판)을 닫는 버튼과 같은 경로로 닫고, 이어지는 행동이 끝날 때까지 기다림.</summary>
+            IEnumerator ClosePanel(string label, System.Action close, System.Func<bool> check)
+            {
+                if (UI.DiaryPanel.Instance == null || UI.PaintPanel.Instance == null) { Record(false, $"{label}: 창 컴포넌트 없음(Build Room From Layout 다시 실행)"); yield break; }
+                close();
+                float t0 = Time.time;
+                yield return null;
+                while (p.Busy && Time.time - t0 < 5f) yield return null;
+                yield return new WaitForSeconds(0.3f);
+                Record(check() && !PlayerController.InputBlocked, $"{label}: {(check() ? "OK" : "결과 확인 실패")}");
+            }
+
+            /// <summary>가구 배치: 켜기 → 작은 탁자를 옮기고 돌림 → 처음 배치로는 누르지 않고 완료 → 저장 확인 → 원래대로.</summary>
+            IEnumerator EditMode()
+            {
+                var ed = UI.FurnitureEditor.Instance;
+                var f = World.FurnitureRegistry.Get("sidetable");
+                if (ed == null || f == null) { Record(false, "가구 배치: 편집기나 작은 탁자 없음"); yield break; }
+                var pos0 = f.transform.position;
+                float yaw0 = f.YawDeg;
+                ed.Begin();
+                yield return null;
+                bool began = UI.FurnitureEditor.Active && PlayerController.InputBlocked;
+                f.SetPose(pos0 + new Vector3(-0.5f, 0f, 0.3f), yaw0 + 45f);
+                ed.End();
+                yield return null;
+                var saved = SaveService.LoadLayout();
+                bool ok = began && !UI.FurnitureEditor.Active && !PlayerController.InputBlocked &&
+                          saved.TryGetValue("sidetable", out var v) && Mathf.Abs(v[0] - (pos0.x - 0.5f)) < 0.01f;
+                Record(ok, $"가구 배치: 켜기 {began}, 저장 {(saved.ContainsKey("sidetable") ? "있음" : "없음")}");
+                f.SetPose(pos0, yaw0);
+                ed.Begin();
+                ed.End();
             }
 
             IEnumerator Drop()

@@ -64,7 +64,7 @@ namespace AmberDays.Interaction
                 return;
             }
 
-            // 다이어리 읽기·그림 그리기 중에는 닫기만(다이어리·그림판 UI는 6단계)
+            // 다이어리 읽기·그림 그리기 중에는 닫기만(창이 열려 있으면 입력이 막혀 여기 오지 않음 → 창을 닫은 뒤의 예비 경로)
             if (player.Reading || player.Painting)
             {
                 var close = player.Reading ? "다이어리 덮기" : "그림 그만 그리기";

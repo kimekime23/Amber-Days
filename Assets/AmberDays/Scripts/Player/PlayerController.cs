@@ -291,6 +291,22 @@ namespace AmberDays.Player
             });
         }
 
+        /// <summary>가구 배치 모드에 들어갈 때: 앉아 있으면 그 자리에서 바로 일어서는 위치로 옮김.</summary>
+        public void ForceStand()
+        {
+            var s = Seat;
+            if (s == null) return;
+            bool bed = s.type == Seat.SeatType.Bed;
+            Seat = null;
+            sleepT = 0f;
+            var q = s.standUpPoint != null ? s.standUpPoint.position : transform.position - s.transform.forward * 0.8f;
+            q.y = 0f;
+            transform.position = q;
+            if (bed) Play(PlayerAnimator.Action.Wake_Up);
+            Play(PlayerAnimator.Action.Stand_Up);
+            if (face != null) face.SetExpression(CharacterFace.Expression.Neutral);
+        }
+
         /// <summary>침대: Z 입자, 2.5초 쉬면 rest 스탬프, 밤(night&gt;0.6)에 3.5초 누워 있으면 페이드 후 7:18.</summary>
         void UpdateBed(float dt)
         {

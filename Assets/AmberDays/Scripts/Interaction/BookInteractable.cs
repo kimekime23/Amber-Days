@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AmberDays.Interaction
 {
-    /// <summary>diary.open 1.5초: 0.45 책을 가슴 앞으로, 0.8 표지 열림, 1.5 읽는 자세(다이어리 UI는 6단계).</summary>
+    /// <summary>diary.open 1.5초: 0.45 책을 가슴 앞으로, 0.8 표지 열림, 1.5 읽는 자세 + 다이어리 UI(DiaryPanel) 열림.</summary>
     [RequireComponent(typeof(InteractionPoint), typeof(BookProp))]
     public class BookInteractable : MonoBehaviour, IInteractable
     {
@@ -36,7 +36,11 @@ namespace AmberDays.Interaction
                 Book.Body.localPosition = Vector3.Lerp(Book.Body.localPosition, new Vector3(0f, 0.02f, 0.04f), 0.2f);
                 Book.Body.localRotation = Quaternion.Slerp(Book.Body.localRotation, Quaternion.Euler(-54f, 0f, 0f), 0.2f);
             };
-            a.end = () => p.Reading = true;
+            a.end = () =>
+            {
+                p.Reading = true;
+                UI.DiaryPanel.Instance?.Open();
+            };
             p.Run(a);
         }
     }

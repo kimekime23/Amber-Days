@@ -28,7 +28,11 @@ namespace AmberDays.Interaction
             p.Run(a);
         }
 
-        /// <summary>easel close: 그림판 닫기(그림 저장·스탬프 paint는 6단계에서 그렸을 때만).</summary>
-        public static void StopPainting(PlayerController p) => p.Painting = false;
+        /// <summary>easel close: 그림판이 열려 있으면 저장하며 닫고(스탬프 paint는 그렸을 때만), 아니면 자세만 풂.</summary>
+        public static void StopPainting(PlayerController p)
+        {
+            if (UI.PaintPanel.IsOpen) UI.PaintPanel.Instance.Close(true);
+            else p.Painting = false;
+        }
     }
 }

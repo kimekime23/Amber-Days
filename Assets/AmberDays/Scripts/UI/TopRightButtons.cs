@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace AmberDays.UI
 {
     /// <summary>
-    /// 우측 상단 버튼. 지금은 시간 버튼(누르면 다음 시간대로)만 있고, 가구 배치 버튼은 6단계에서 추가.
+    /// 우측 상단 버튼 2개: 가구 배치(FurnitureEditor 켜기·끄기), 시간(누르면 다음 시간대로).
     /// 원목 테두리 + 크림색 바탕(프로토타입 .tbtn 스킨). 아이콘(해/달)은 벡터로 그림.
     /// 글꼴: 아직 Jua/Gaegu 파일이 없어 OS 글꼴(맑은 고딕)을 동적으로 씀 → 8단계에서 교체.
     /// </summary>
@@ -22,8 +22,9 @@ namespace AmberDays.UI
         public FontAsset font;
 
         Label timeLabel;
-        VisualElement sunIcon, moonIcon;
+        VisualElement sunIcon, moonIcon, editBtn;
         string lastText;
+        bool lastEdit;
 
         public static FontAsset ResolveFont(FontAsset preferred)
         {
@@ -50,6 +51,20 @@ namespace AmberDays.UI
             bar.style.top = 10;
             bar.style.flexDirection = FlexDirection.Row;
             root.Add(bar);
+
+            // 가구 배치 버튼(배치 모드 중엔 눌린 모양)
+            var editButton = MakeButton("bEdit", out var editIcons);
+            var chair = new VisualElement { name = "icoEdit", pickingMode = PickingMode.Ignore };
+            chair.style.width = chair.style.height = 30;
+            chair.generateVisualContent += DrawChair;
+            editIcons.Add(chair);
+            var editLabel = new Label("가구 배치") { pickingMode = PickingMode.Ignore };
+            StyleLabel(editLabel);
+            editButton.Add(editLabel);
+            editButton.AddManipulator(new Clickable(() => FurnitureEditor.Instance?.Toggle()));
+            editButton.tooltip = "가구를 골라 옮기거나 돌려요";
+            bar.Add(editButton);
+            editBtn = editButton;
 
             var timeButton = MakeButton("bTime", out var icons);
             sunIcon = new VisualElement { name = "icoSun" };
@@ -89,8 +104,9 @@ namespace AmberDays.UI
             b.style.borderTopLeftRadius = b.style.borderTopRightRadius = b.style.borderBottomLeftRadius = b.style.borderBottomRightRadius = 18;
             iconSlot = new VisualElement { pickingMode = PickingMode.Ignore };
             b.Add(iconSlot);
-            b.RegisterCallback<PointerEnterEvent>(_ => b.style.backgroundColor = Color.Lerp(CreamP, CreamI, 0.5f));
-            b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = CreamP);
+            b.userData = CreamP;
+            b.RegisterCallback<PointerEnterEvent>(_ => b.style.backgroundColor = Color.Lerp((Color)b.userData, CreamI, 0.5f));
+            b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = (Color)b.userData);
             return b;
         }
 
@@ -105,6 +121,13 @@ namespace AmberDays.UI
 
         void Update()
         {
+            bool edit = FurnitureEditor.Active;
+            if (editBtn != null && edit != lastEdit)
+            {
+                lastEdit = edit;
+                UiKit.SetPressed(editBtn, edit);
+                editBtn.style.borderBottomWidth = 6;
+            }
             if (time == null || timeLabel == null) return;
             var text = time.ClockLabel;
             if (text != lastText)
@@ -137,6 +160,37 @@ namespace AmberDays.UI
                 p.BeginPath();
                 p.MoveTo(new Vector2(x0, y0) * s);
                 p.LineTo(new Vector2(x1, y1) * s);
+                p.Stroke();
+            }
+        }
+
+        /// <summary>안락의자 아이콘(viewBox 32).</summary>
+        static void DrawChair(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            float s = ctx.visualElement.contentRect.width / 32f;
+            Vector2 P(float x, float y) => new Vector2(x, y) * s;
+            p.lineWidth = 2f * s;
+            p.strokeColor = Cocoa;
+            p.lineJoin = LineJoin.Round;
+            p.lineCap = LineCap.Round;
+            // 등받이
+            p.BeginPath();
+            p.MoveTo(P(9, 17)); p.LineTo(P(9, 8)); p.ArcTo(P(9, 5), P(12, 5), 3 * s); p.LineTo(P(20, 5));
+            p.ArcTo(P(23, 5), P(23, 8), 3 * s); p.LineTo(P(23, 17)); p.ClosePath();
+            p.fillColor = new Color32(0xd3, 0xa1, 0x48, 0xff);
+            p.Fill(); p.Stroke();
+            // 좌판 + 팔걸이
+            p.BeginPath();
+            p.MoveTo(P(5, 14)); p.LineTo(P(5, 22)); p.LineTo(P(27, 22)); p.LineTo(P(27, 14)); p.LineTo(P(23, 14)); p.LineTo(P(23, 17));
+            p.LineTo(P(9, 17)); p.LineTo(P(9, 14)); p.ClosePath();
+            p.fillColor = new Color32(0xb8, 0x57, 0x2f, 0xff);
+            p.Fill(); p.Stroke();
+            // 다리
+            foreach (var x in new[] { 8f, 24f })
+            {
+                p.BeginPath();
+                p.MoveTo(P(x, 22)); p.LineTo(P(x, 27));
                 p.Stroke();
             }
         }

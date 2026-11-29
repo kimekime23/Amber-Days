@@ -164,6 +164,31 @@ namespace AmberDays.EditorTools
                 Local(tr, "Leaves", Ico(1), new Vector3(-b[0], b[1], b[2]), new Vector3(d, d * (ginkgo ? 0.9f : 0.86f), d),
                     Quaternion.Euler(R(0, 170), R(0, 170), 0f), m);
             }
+            PushOutOfWalls(tr, pos, blobs, t.scale);
+        }
+
+        /// <summary>
+        /// 잎 덩어리가 벽 높이 아래에서 벽을 뚫고 방 안으로 들어오면 나무를 벽 바깥쪽으로 밀어냄.
+        /// 프로토타입 위치(7.1, 4.85) 단풍나무는 옆 벽에 너무 붙어 침대 옆 벽 안쪽으로 잎이 보였음.
+        /// </summary>
+        void PushOutOfWalls(Transform tr, Vector3 pos, float[][] blobs, float scale)
+        {
+            var fl = L.room.floorUnity;
+            float outerX = fl.xMax + L.room.wallThickness + 0.05f;
+            float outerZ = fl.zMin - L.room.wallThickness - 0.05f;
+            float top = L.room.wallHeight + 0.25f;
+            float dx = 0f, dz = 0f;
+            foreach (var b in blobs)
+            {
+                var c = tr.TransformPoint(new Vector3(-b[0], b[1], b[2]));
+                float r = b[3] * scale;
+                if (c.y - r * 0.9f > top) continue; // 벽 위로 걸치는 잎은 그대로
+                if (pos.x > fl.xMax && c.z + r > fl.zMin && c.z - r < fl.zMax)
+                    dx = Mathf.Max(dx, outerX - (c.x - r));
+                if (pos.z < fl.zMin && c.x + r > fl.xMin && c.x - r < fl.xMax)
+                    dz = Mathf.Max(dz, (c.z + r) - outerZ);
+            }
+            if (dx > 0f || dz > 0f) tr.position += new Vector3(dx, 0f, -dz);
         }
 
         // ------------------------------------------------------------ props

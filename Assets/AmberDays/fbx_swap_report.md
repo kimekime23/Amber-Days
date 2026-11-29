@@ -1,6 +1,6 @@
 # FBX 교체 리포트
 
-- 생성: 2026-11-27 16:07
+- 생성: 2026-11-29 12:20
 - 메뉴: `Amber Days/Swap Furniture To FBX` (되돌리기: `Amber Days/Revert Furniture To Placeholders`)
 - 크기 표기: 가로X × 깊이Z × 높이Y (m). 크기 규칙 `native`(FBX 원래 크기 유지)
 
@@ -64,11 +64,11 @@
 - `chair2` 위치 보정(table 교체 때문) → (0.9, 2.1) rotY 180
 - `deskchair` 위치 보정(desk 교체 때문) → (-3.05, -3.55) rotY 180
 - `logs` 위치 보정(fireplace 교체 때문) → (5.45, -0.2) rotY 342.8
-- `chair2` 쿠션 윗면 0.51 → sitHeight 0.48
+- `chair1` 쿠션 윗면 0.51 → sitHeight 0.48
 - `deskchair` 쿠션 윗면 0.51 → sitHeight 0.48
 - `armchair` 쿠션 윗면 0.478 → sitHeight 0.448
-- `chair1` 쿠션 윗면 0.51 → sitHeight 0.48
 - `bed` 매트리스 윗면 0.567 → lyingRootY 0.887
+- `chair2` 쿠션 윗면 0.51 → sitHeight 0.48
 - 고양이 잠자리 `bed` 높이 0.575
 - Mug `커피 마시기` → `desk` 상판 윗면 0.709
 - Mug `코코아 마시기` → `table` 상판 윗면 0.778

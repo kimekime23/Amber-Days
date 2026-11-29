@@ -142,6 +142,13 @@ namespace AmberDays.EditorTools
             // 화면 안내
             var hud = GameObject.Find(SystemsBuilder.RootName + "/HUD");
             if (hud != null && hud.GetComponent<HudView>() == null) hud.AddComponent<HudView>();
+            // 6단계: 다이어리·그림판·가구 배치(화면 안내보다 위에 그려지도록 뒤에 붙임)
+            if (hud != null)
+            {
+                if (hud.GetComponent<DiaryPanel>() == null) hud.AddComponent<DiaryPanel>();
+                if (hud.GetComponent<PaintPanel>() == null) hud.AddComponent<PaintPanel>();
+                if (hud.GetComponent<FurnitureEditor>() == null) hud.AddComponent<FurnitureEditor>();
+            }
 
             Debug.Log($"[AmberDays] Gameplay: 플레이어({(prefab != null ? prefab.name : "캡슐")}), 고양이, 상호작용 컴포넌트 {count}개");
         }

@@ -27,7 +27,7 @@ namespace AmberDays.UI
 
         public FontAsset font;
 
-        VisualElement promptBox, keyCircle, marker, fade;
+        VisualElement promptBox, keyCircle, marker, fade, toastBox;
         Label promptText, promptSub, toast;
         InteractionPoint markerTarget;
         float promptAlpha, toastUntil, fadeAlpha, fadeTarget;
@@ -111,22 +111,23 @@ namespace AmberDays.UI
             root.Add(marker);
 
             // 토스트
+            // 마스킹테이프 조각(양 끝 찢긴 모양). 테이프는 바깥 상자에 그려서 글씨 뒤에 깔림
+            toastBox = new VisualElement { pickingMode = PickingMode.Ignore };
+            toastBox.style.position = Position.Absolute;
+            toastBox.style.top = 22;
+            toastBox.style.left = Length.Percent(50);
+            toastBox.style.translate = new Translate(Length.Percent(-50), 0);
+            toastBox.style.paddingLeft = toastBox.style.paddingRight = 34;
+            toastBox.style.paddingTop = toastBox.style.paddingBottom = 9;
+            toastBox.style.rotate = new Rotate(-1.5f);
+            toastBox.generateVisualContent += DrawTape;
+            toastBox.style.opacity = 0f;
             toast = new Label { pickingMode = PickingMode.Ignore };
-            toast.style.position = Position.Absolute;
-            toast.style.top = 22;
-            toast.style.left = Length.Percent(50);
-            toast.style.translate = new Translate(Length.Percent(-50), 0);
-            toast.style.backgroundColor = CreamP;
             toast.style.color = Cocoa;
             toast.style.fontSize = 20;
-            toast.style.paddingLeft = toast.style.paddingRight = 20;
-            toast.style.paddingTop = toast.style.paddingBottom = 8;
-            toast.style.borderTopWidth = toast.style.borderLeftWidth = toast.style.borderRightWidth = 3;
-            toast.style.borderBottomWidth = 6;
-            toast.style.borderTopColor = toast.style.borderLeftColor = toast.style.borderRightColor = toast.style.borderBottomColor = WoodD;
-            toast.style.borderTopLeftRadius = toast.style.borderTopRightRadius = toast.style.borderBottomLeftRadius = toast.style.borderBottomRightRadius = 999;
-            toast.style.opacity = 0f;
-            root.Add(toast);
+            toast.style.whiteSpace = WhiteSpace.NoWrap;
+            toastBox.Add(toast);
+            root.Add(toastBox);
 
             // 페이드
             fade = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -196,7 +197,7 @@ namespace AmberDays.UI
             promptBox.style.opacity = a;
             promptBox.style.translate = new Translate(Length.Percent(-50), (1f - a) * 16f);
 
-            toast.style.opacity = Mathf.MoveTowards(toast.resolvedStyle.opacity, Time.time < toastUntil ? 1f : 0f, dt / 0.4f);
+            toastBox.style.opacity = Mathf.MoveTowards(toastBox.resolvedStyle.opacity, Time.time < toastUntil ? 1f : 0f, dt / 0.4f);
 
             fadeAlpha = Mathf.MoveTowards(fadeAlpha, fadeTarget, dt / 1.1f);
             fade.style.opacity = fadeAlpha;
@@ -222,6 +223,37 @@ namespace AmberDays.UI
                 marker.style.display = DisplayStyle.Flex;
             }
             else marker.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>토스트 바탕: 반투명 주황빛 마스킹테이프, 양 끝은 지그재그로 찢긴 모양 + 옅은 결 무늬.</summary>
+        static void DrawTape(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            var r = ctx.visualElement.layout;
+            float w = r.width, h = r.height;
+            const float tooth = 7f;
+            int n = Mathf.Max(3, Mathf.RoundToInt(h / 7f));
+            p.BeginPath();
+            p.MoveTo(new Vector2(tooth, 0));
+            p.LineTo(new Vector2(w - tooth, 0));
+            for (int i = 1; i <= n; i++) // 오른쪽 끝 지그재그
+                p.LineTo(new Vector2(w - (i % 2 == 1 ? 0f : tooth), h * i / n));
+            p.LineTo(new Vector2(tooth, h));
+            for (int i = n - 1; i >= 0; i--) // 왼쪽 끝 지그재그
+                p.LineTo(new Vector2(i % 2 == 1 ? 0f : tooth, h * i / n));
+            p.ClosePath();
+            p.fillColor = new Color(0.95f, 0.78f, 0.5f, 0.9f);
+            p.Fill();
+            // 테이프 결
+            p.strokeColor = new Color(1f, 1f, 1f, 0.22f);
+            p.lineWidth = 1f;
+            for (float y = 5f; y < h - 3f; y += 6f)
+            {
+                p.BeginPath();
+                p.MoveTo(new Vector2(tooth + 2f, y));
+                p.LineTo(new Vector2(w - tooth - 2f, y));
+                p.Stroke();
+            }
         }
 
         // 프로토타입 texMark: 주황 마름모 + 안쪽 밝은 하이라이트

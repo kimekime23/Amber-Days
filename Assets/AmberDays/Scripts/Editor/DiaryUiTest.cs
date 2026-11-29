@@ -147,6 +147,7 @@ namespace AmberDays.EditorTools
                 diary.Open();
                 yield return new WaitForSeconds(0.4f);
                 Record(DiaryPanel.IsOpen && root.Q("binder") != null, "다이어리 바인더 열림");
+                Record(root.Q("tab_fish") == null && root.Q("bDex") == null, "오두막엔 물고기 도감 없음(다이어리 탭·아이콘 둘 다)");
                 var decoL = root.Q("pageL").Q("deco");
                 var decoR = root.Q("pageR").Q("deco");
                 int Items() => decoL.childCount + decoR.childCount;
@@ -261,7 +262,9 @@ namespace AmberDays.EditorTools
                     spot.Act(pc);
                     float tw = Time.time;
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Wait && Time.time - tw < 5f) yield return null;
-                    yield return new WaitForSeconds(0.5f);
+                    yield return new WaitForSeconds(1.2f);
+                    float zoomDuring = Camera.main.GetComponent<CameraRig>().zoomOverride;
+                    Record(zoomDuring > 1.5f, $"낚시 중 카메라 확대 {zoomDuring:0.0}배");
                     yield return Shot("11_fish_wait");
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Bite && Time.time - tw < 15f) yield return null;
                     yield return new WaitForSeconds(0.6f);
@@ -276,22 +279,22 @@ namespace AmberDays.EditorTools
                     var fishRecs = SaveService.LoadFish();
                     Record(fishRecs.TryGetValue(spot.LastFish.name, out var fr) && fr.count >= 1, $"물고기 도감 기록: {spot.LastFish.name} {fr?.count}마리, 최대 {fr?.maxCm:0}cm");
 
-                    // 오두막으로 돌아가 다이어리 도감 탭 확인
+                    var rig = Camera.main.GetComponent<CameraRig>();
+                    Record(rig != null && rig.zoomOverride == 0f && !rig.focusOverride.HasValue, $"낚시 끝나면 카메라 원래대로 (확대 {zoomDuring:0.0} → {rig?.zoomOverride:0.0})");
+
+                    // 호숫가 전용 물고기 도감
                     string caughtName = spot.LastFish.name;
-                    SceneManager.LoadScene(SceneTravel.CottageScene);
-                    float tc = Time.realtimeSinceStartup;
-                    while ((SceneManager.GetActiveScene().name != SceneTravel.CottageScene || DiaryPanel.Instance == null) && Time.realtimeSinceStartup - tc < 15f) yield return null;
-                    yield return new WaitForSeconds(1.5f);
-                    var diary = DiaryPanel.Instance;
-                    diary.Open();
                     yield return new WaitForSeconds(0.3f);
-                    yield return Tab(diary, 4);
-                    var croot = FindFirstObjectByType<HudView>().GetComponent<UIDocument>().rootVisualElement;
-                    var dex = croot.Q("dex_" + caughtName);
+                    var bar = root.Q("tools");
+                    Record(root.Q("bDex") != null && bar.IndexOf(root.Q("bDex")) == bar.IndexOf(root.Q("bPhoto")) + 1, $"호숫가 오른쪽 위 아이콘: {string.Join(",", bar.Children().Select(c => c.name))}");
+                    FishDexPanel.Instance.Open();
+                    yield return new WaitForSeconds(0.3f);
+                    var dex = root.Q("dex_" + caughtName);
                     bool shownName = dex != null && dex.Query<Label>().ToList().Any(l => l.text == caughtName);
-                    Record(shownName, $"다이어리 도감 탭에 {caughtName} 보임");
-                    yield return Shot("14_diary_fishdex");
-                    diary.Close();
+                    Record(FishDexPanel.IsOpen && shownName, $"물고기 도감에 {caughtName} 보임");
+                    yield return Shot("14_lake_fishdex");
+                    FishDexPanel.Instance.Close();
+                    Record(!FishDexPanel.IsOpen && !AmberDays.Player.PlayerController.InputBlocked, "물고기 도감 닫기");
                 }
                 var newest = Photos().FirstOrDefault();
                 if (newest != null) File.Copy(Path.Combine(SaveService.PhotosDir, newest), Path.Combine(shotDir, "6_lake_photo.png"), true);

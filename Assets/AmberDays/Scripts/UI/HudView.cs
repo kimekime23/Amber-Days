@@ -151,6 +151,12 @@ namespace AmberDays.UI
             }
         }
 
+        void Start()
+        {
+            // 물고기 도감은 낚시 지점이 있는 씬(호숫가)에서만
+            if (FindFirstObjectByType<FishingSpot>() != null && GetComponent<FishDexPanel>() == null) gameObject.AddComponent<FishDexPanel>();
+        }
+
         void OnDisable()
         {
             if (instance == this) instance = null;

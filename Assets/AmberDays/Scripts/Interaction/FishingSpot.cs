@@ -226,6 +226,29 @@ namespace AmberDays.Interaction
             }
 
             if (line != null && rodTip != null && bobber != null) UpdateLine();
+            AimCamera(state != State.Idle);
+        }
+
+        [Header("카메라(낚시하는 동안)")]
+        [Tooltip("낚시 중 확대 배율(평소 1)")]
+        public float fishingZoom = 2.6f;
+
+        /// <summary>낚시하는 동안 카메라가 플레이어와 찌 사이를 보며 확대. 끝나면 원래대로.</summary>
+        void AimCamera(bool on)
+        {
+            var cam = Camera.main;
+            var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
+            if (rig == null) return;
+            if (!on || player == null)
+            {
+                rig.focusOverride = null;
+                rig.zoomOverride = 0f;
+                return;
+            }
+            var water = rod != null ? bobberRest : (castTarget != null ? castTarget.position : player.Position + player.Forward * 2.5f);
+            water.y = 0f;
+            rig.focusOverride = Vector3.Lerp(player.Position, water, 0.45f) + Vector3.up * 0.5f;
+            rig.zoomOverride = fishingZoom;
         }
 
         void LateUpdate()
@@ -296,6 +319,7 @@ namespace AmberDays.Interaction
             currentPrompt = null;
             PlayerController.InputBlocked = false;
             Enter(State.Idle);
+            AimCamera(false);
         }
 
         void OnDisable()

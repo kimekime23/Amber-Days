@@ -22,6 +22,9 @@ namespace AmberDays
         public bool readingOrPainting;
         public bool editMode;
         public bool allowDrag = true;
+        [Tooltip("다른 시스템이 잠깐 시점을 잡을 때(낚시 등): 이 점을 바라보고 zoomOverride로 확대. 끝나면 null / 0")]
+        [System.NonSerialized] public Vector3? focusOverride;
+        [System.NonSerialized] public float zoomOverride;
 
         [Header("값 (JSON에서 읽음)")]
         public float yaw = 135f;
@@ -81,6 +84,7 @@ namespace AmberDays
 
         Vector3 Focus()
         {
+            if (focusOverride.HasValue) return focusOverride.Value;
             var p = (follow != null ? follow.position : spawn) + Vector3.up * 0.8f;
             return Vector3.Lerp(roomCenter, p, focusing && !editMode ? 1f : idleFollow);
         }
@@ -102,7 +106,7 @@ namespace AmberDays
             HandleInput();
             target = Damp(target, Focus(), 3f, dt);
             bool focus = focusing && !editMode;
-            float want = editMode ? 1f : zoomBase * (focus ? (readingOrPainting ? zoomReading : zoomInteracting) : 1f);
+            float want = editMode ? 1f : zoomOverride > 0f ? zoomOverride : zoomBase * (focus ? (readingOrPainting ? zoomReading : zoomInteracting) : 1f);
             zoom = Damp(zoom, want, 2.6f, dt);
             Place();
         }

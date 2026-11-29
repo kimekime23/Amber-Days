@@ -54,6 +54,7 @@ namespace AmberDays.UI
             ("photo", "사진", new Color32(0xd3, 0x9b, 0x22, 0xff), HudIcons.Camera, "끌어서 다이어리에 붙여요"),
             ("painting", "그림", new Color32(0x7d, 0x7b, 0x43, 0xff), HudIcons.Brush, "끌어서 다이어리에 붙여요"),
             ("past", "지난 기록", new Color32(0x5c, 0x7a, 0x9a, 0xff), HudIcons.Pages, "날짜를 누르면 그날로 가요"),
+            ("fish", "물고기 도감", new Color32(0x8a, 0x5a, 0x3c, 0xff), HudIcons.Fish, "호숫가 부두에서 낚아요"),
         };
 
         VisualElement overlay, binder, drawer, drawerHead, drawerIcon, dragLayer, emptyHint;
@@ -518,6 +519,43 @@ namespace AmberDays.UI
                         drawerBody.Add(cell);
                     }
                     break;
+                case "fish":
+                {
+                    var recs = SaveService.LoadFish();
+                    int got = FishBook.All.Count(e => recs.ContainsKey(e.name));
+                    var sum = UiKit.Text($"{FishBook.All.Length}종 중 {got}종 낚았어요", 15f, UiKit.Cocoa, true);
+                    sum.style.width = 220;
+                    sum.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    sum.style.marginBottom = 6;
+                    drawerBody.Add(sum);
+                    for (int i = 0; i < FishBook.All.Length; i++)
+                    {
+                        var e = FishBook.All[i];
+                        bool caught = recs.TryGetValue(e.name, out var rec);
+                        var cardEl = new VisualElement { name = "dex_" + e.name };
+                        cardEl.style.width = 220;
+                        cardEl.style.marginBottom = 10;
+                        cardEl.style.backgroundColor = UiKit.Kraft;
+                        UiKit.Border(cardEl, 1.5f, UiKit.KraftEdge, 5f, 3f);
+                        UiKit.Pad(cardEl, 10f, 6f);
+                        cardEl.style.rotate = new Rotate(i % 2 == 0 ? -1.2f : 1f);
+                        var head = Row();
+                        head.Add(UiKit.Text($"No.{i + 1:00}", 11f, UiKit.Muted));
+                        var nm = UiKit.Text(caught ? e.name : "???", 18f, caught ? UiKit.TagOrange : UiKit.Muted, true);
+                        nm.style.marginLeft = 6;
+                        if (caught) { nm.style.unityTextOutlineColor = UiKit.WoodD; nm.style.unityTextOutlineWidth = 0.18f; }
+                        head.Add(nm);
+                        cardEl.Add(head);
+                        var art = FishArt.Make(e.color, e.striped, !caught, 150, 64);
+                        art.style.alignSelf = Align.Center;
+                        cardEl.Add(art);
+                        var line = UiKit.Text(caught ? $"{rec.count}마리 · 최대 {rec.maxCm:0} cm" : "아직 못 낚았어요", 13f, caught ? UiKit.Cocoa : UiKit.Muted);
+                        line.style.unityTextAlign = TextAnchor.MiddleCenter;
+                        cardEl.Add(line);
+                        drawerBody.Add(cardEl);
+                    }
+                    break;
+                }
                 default: // 지난 기록
                     var all = SaveService.LoadDiary();
                     var past = all.Where(kv => kv.Key != cur && kv.Value != null &&
@@ -1068,7 +1106,8 @@ namespace AmberDays.UI
             }
         }
 
-        static void DrawClip(MeshGenerationContext ctx)
+        /// <summary>종이 클립(요소 너비 22 기준, 높이 52). 물고기 도감 카드에서도 씀.</summary>
+        public static void DrawClip(MeshGenerationContext ctx)
         {
             var p = ctx.painter2D;
             float s = ctx.visualElement.layout.width / 22f;

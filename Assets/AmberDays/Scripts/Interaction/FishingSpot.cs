@@ -10,9 +10,10 @@ using Random = UnityEngine.Random;
 namespace AmberDays.Interaction
 {
     /// <summary>
-    /// 부두 끝 낚시 미니게임: E 던지기 → 찌를 지켜보며 기다림 → 찌가 쑥 들어가면(입질) 제때 E → 물고기 카드.
-    /// - 기다리는 중 E: 너무 일러서 물고기가 달아남 / 입질 창(biteWindow)을 놓치면 놓침 / Esc: 그만두기
-    /// - 잡으면 다이어리 스탬프 fish
+    /// 부두 끝 낚시 미니게임: E 던지기 → 찌를 지켜보며 기다림 → 입질("!" + 입질 바) → 바늘이 초록칸에 있을 때 E → 물고기 도감 카드.
+    /// - 기다리는 중 E: 너무 일러서 물고기가 달아남 / 초록칸 밖에서 E 또는 reelWindow 초과: 놓침 / Esc: 그만두기
+    /// - 큰 물고기일수록(FishBook.hard) 초록칸이 좁고 바늘이 빠름
+    /// - 잡으면 다이어리 스탬프 fish + 물고기 도감 기록(fish.json)
     /// 화면 안내는 PlayerInteractor보다 늦게(DefaultExecutionOrder 100) 덮어씀.
     /// </summary>
     [DefaultExecutionOrder(100)]
@@ -30,7 +31,8 @@ namespace AmberDays.Interaction
 
         [Header("타이밍(초)")]
         public Vector2 waitRange = new Vector2(2.5f, 6f);
-        public float biteWindow = 1.0f;
+        [Tooltip("입질 바가 떠 있는 시간. 이 안에 바늘이 초록칸에 있을 때 E")]
+        public float reelWindow = 3.2f;
 
         [Header("머티리얼(없으면 재생 중 만듦)")]
         public Material rodMaterial;
@@ -68,6 +70,10 @@ namespace AmberDays.Interaction
         float t, waitFor, castYaw;
         Vector3 bobberRest;
         VisualElement card;
+        // 입질 바
+        Fish pending;
+        float pendingCm, zoneStart, zoneWidth, needleSpeed, needle;
+        bool lastPressSimulated;
 
         void Awake() => point = GetComponent<InteractionPoint>();
 
@@ -103,7 +109,8 @@ namespace AmberDays.Interaction
 
         bool Pressed()
         {
-            if (simulatePress) { simulatePress = false; return true; }
+            lastPressSimulated = false;
+            if (simulatePress) { simulatePress = false; lastPressSimulated = true; return true; }
             var kb = Keyboard.current;
             return kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame);
         }
@@ -155,18 +162,32 @@ namespace AmberDays.Interaction
                     if (t >= waitFor)
                     {
                         Splash(bobberRest, 10);
+                        StartBite();
                         Enter(State.Bite);
                     }
                     break;
 
                 case State.Bite:
+                {
                     bobber.position = bobberRest + Vector3.down * (0.07f + Mathf.Sin(t * 30f) * 0.02f);
                     rod.localRotation = Quaternion.Euler(-30f + Mathf.Sin(t * 26f) * 4f, 0f, 0f);
-                    SetPrompt(new Prompt("지금! 당기기"));
                     if (Time.frameCount % 6 == 0) Splash(bobberRest, 2);
-                    if (press) { Catch(); break; }
-                    if (t >= biteWindow) Fail("아쉽게 놓쳤어요");
+                    // 바늘: 양 끝을 왔다 갔다(물고기가 클수록 빠름)
+                    needle = Mathf.PingPong(t * needleSpeed * 2f, 1f);
+                    SetPrompt(null);
+                    HudView.ShowReel(zoneStart, zoneWidth, needle, 1f - t / Mathf.Max(0.1f, reelWindow));
+                    HudView.ShowAlert(bobberRest);
+                    if (press)
+                    {
+                        // 테스트 입력은 초록칸에 맞춘 것으로 처리
+                        bool hit = lastPressSimulated || (needle >= zoneStart && needle <= zoneStart + zoneWidth);
+                        EndBiteUi();
+                        if (hit) Catch(); else Fail("빗나갔어요! 물고기가 달아났어요");
+                        break;
+                    }
+                    if (t >= reelWindow) { EndBiteUi(); Fail("아쉽게 놓쳤어요"); }
                     break;
+                }
 
                 case State.Reel:
                 {
@@ -216,12 +237,30 @@ namespace AmberDays.Interaction
         Prompt? currentPrompt;
         void SetPrompt(Prompt? p) => currentPrompt = p;
 
+        static float Hardness(string name) => FishBook.Find(name)?.hard ?? 0.4f;
+
+        /// <summary>입질 시작: 어떤 물고기인지 먼저 정하고, 그 난이도로 초록칸·바늘 속도를 정함.</summary>
+        void StartBite()
+        {
+            pending = fishes[Random.Range(0, fishes.Length)];
+            pendingCm = Mathf.Round(Random.Range(pending.sizeCm.x, pending.sizeCm.y));
+            float hard = Hardness(pending.name);
+            zoneWidth = Mathf.Lerp(0.30f, 0.13f, hard);
+            zoneStart = Random.Range(0.1f, 0.9f - zoneWidth);
+            needleSpeed = Mathf.Lerp(0.55f, 1.25f, hard);
+        }
+
+        void EndBiteUi()
+        {
+            HudView.HideReel();
+            HudView.ShowAlert(null);
+        }
+
         void Catch()
         {
-            var f = fishes[Random.Range(0, fishes.Length)];
-            LastFish = f;
-            LastSizeCm = Mathf.Round(Random.Range(f.sizeCm.x, f.sizeCm.y));
-            fishGo = MakeFish(f, LastSizeCm);
+            LastFish = pending;
+            LastSizeCm = pendingCm;
+            fishGo = MakeFish(pending, LastSizeCm);
             Enter(State.Reel);
         }
 
@@ -247,6 +286,7 @@ namespace AmberDays.Interaction
         void Cleanup()
         {
             HideCard();
+            EndBiteUi();
             if (rod != null) Destroy(rod.gameObject);
             if (bobber != null) Destroy(bobber.gameObject);
             if (fishGo != null) Destroy(fishGo.gameObject);
@@ -342,36 +382,136 @@ namespace AmberDays.Interaction
         {
             var hud = FindFirstObjectByType<HudView>();
             var doc = hud != null ? hud.GetComponent<UIDocument>() : null;
+            var rec = SaveService.RecordFish(LastFish.name, LastSizeCm);
             if (doc == null || doc.rootVisualElement == null) { HudView.Toast($"{LastFish.name} {LastSizeCm:0}cm 낚았어요!", 3f); return; }
             card = new VisualElement { pickingMode = PickingMode.Ignore };
             card.style.position = Position.Absolute;
             card.style.left = card.style.right = card.style.top = card.style.bottom = 0;
             card.style.alignItems = Align.Center;
             card.style.justifyContent = Justify.Center;
-            var win = UiKit.WoodWindow("물고기를 낚았어요!", 420f, 250f, out var body, Finish);
-            win.style.marginBottom = 120f;
-            body.style.alignItems = Align.Center;
-            body.style.justifyContent = Justify.Center;
-            UiKit.Pad(body, 16f, 12f);
-            var swatch = new VisualElement();
-            swatch.style.width = 120;
-            swatch.style.height = 44;
-            swatch.style.backgroundColor = LastFish.color;
-            UiKit.Border(swatch, 3f, UiKit.WoodD, 22f);
-            swatch.style.marginBottom = 10;
-            body.Add(swatch);
-            var name = UiKit.Text($"{LastFish.name}  ·  {LastSizeCm:0} cm", 28f, UiKit.Cocoa, true);
-            name.style.unityTextAlign = TextAnchor.MiddleCenter;
-            body.Add(name);
-            var note = UiKit.Text(LastFish.note, 17f, UiKit.Muted);
-            note.style.unityTextAlign = TextAnchor.MiddleCenter;
-            note.style.marginTop = 4;
-            body.Add(note);
-            var hint = UiKit.Text("E 놓아주기", 15f, UiKit.Amber);
-            hint.style.marginTop = 10;
-            body.Add(hint);
-            card.Add(win);
+            card.Add(DexCard(rec.isNew, rec.isBest, rec.prevMax));
             doc.rootVisualElement.Add(card);
+        }
+
+        /// <summary>물고기 도감 카드: 모눈 크라프트지 + 클립, 이름 로고, 물고기 그림, 자 눈금 위 크기, 처음 낚음/새 기록 도장.</summary>
+        VisualElement DexCard(bool isNew, bool isBest, float prevMax)
+        {
+            var info = FishBook.Find(LastFish.name);
+            int no = Array.FindIndex(FishBook.All, e => e.name == LastFish.name) + 1;
+
+            var c = new VisualElement { name = "fishCard", pickingMode = PickingMode.Position };
+            c.style.width = 460;
+            c.style.marginBottom = 110;
+            c.style.backgroundColor = UiKit.Kraft;
+            UiKit.Border(c, 2f, UiKit.KraftEdge, 6f, 4f);
+            UiKit.Pad(c, 24f, 16f);
+            c.style.paddingTop = 22;
+            c.style.rotate = new Rotate(-1.5f);
+            c.generateVisualContent += DrawGrid;
+
+            var clip = new VisualElement { pickingMode = PickingMode.Ignore };
+            clip.style.position = Position.Absolute;
+            clip.style.left = 30;
+            clip.style.top = -22;
+            clip.style.width = 24;
+            clip.style.height = 57;
+            clip.style.rotate = new Rotate(-6f);
+            clip.generateVisualContent += DiaryPanel.DrawClip;
+            c.Add(clip);
+
+            var serial = UiKit.Text(no > 0 ? $"AMBER DAYS · 물고기 도감 No.{no:00}" : "AMBER DAYS · 물고기 도감", 12f, UiKit.Muted);
+            serial.style.marginLeft = 40;
+            c.Add(serial);
+            var name = UiKit.Text(LastFish.name, 38f, UiKit.TagOrange, true);
+            name.style.unityTextOutlineColor = UiKit.WoodD;
+            name.style.unityTextOutlineWidth = 0.28f;
+            name.style.rotate = new Rotate(-2f);
+            c.Add(name);
+
+            var art = FishArt.Make(LastFish.color, info?.striped ?? false, false, 260, 120);
+            art.style.alignSelf = Align.Center;
+            art.style.marginTop = -6;
+            c.Add(art);
+
+            // 크기: 자 눈금(0~70cm) 위 주황 화살표 + 큰 글씨
+            var sizeRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            sizeRow.style.flexDirection = FlexDirection.Row;
+            sizeRow.style.alignItems = Align.FlexEnd;
+            sizeRow.style.marginTop = 6;
+            var big = UiKit.Text($"{LastSizeCm:0} cm", 28f, UiKit.Cocoa, true);
+            sizeRow.Add(big);
+            var best = UiKit.Text(isNew ? "" : isBest ? $"이전 최고 {prevMax:0} cm" : $"내 최고 {Mathf.Max(prevMax, LastSizeCm):0} cm", 14f, UiKit.Muted);
+            best.style.marginLeft = 10;
+            best.style.marginBottom = 5;
+            sizeRow.Add(best);
+            c.Add(sizeRow);
+            float cm = LastSizeCm;
+            var ruler = new VisualElement { pickingMode = PickingMode.Ignore };
+            ruler.style.height = 30;
+            ruler.style.marginTop = 4;
+            ruler.generateVisualContent += ctx => DrawRuler(ctx, cm);
+            c.Add(ruler);
+
+            var note = UiKit.Text(LastFish.note, 16f, UiKit.Muted);
+            note.style.marginTop = 8;
+            c.Add(note);
+            var hint = UiKit.Text("E 놓아주기", 14f, UiKit.Ribbon);
+            hint.style.unityTextAlign = TextAnchor.MiddleRight;
+            hint.style.marginTop = -18;
+            c.Add(hint);
+
+            if (isNew || isBest)
+            {
+                var stamp = UiKit.InkStamp(isNew ? "처음\n낚음!" : "새\n기록!", 92f, 17f, 14f);
+                stamp.style.position = Position.Absolute;
+                stamp.style.right = 18;
+                stamp.style.top = 16;
+                c.Add(stamp);
+            }
+
+            var close = UiKit.CloseButton(Finish);
+            c.Add(close);
+            return c;
+        }
+
+        static void DrawGrid(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            var r = ctx.visualElement.layout;
+            p.strokeColor = new Color(0.62f, 0.45f, 0.26f, 0.16f);
+            p.lineWidth = 1f;
+            for (float x = 20f; x < r.width; x += 20f) { p.BeginPath(); p.MoveTo(new Vector2(x, 0)); p.LineTo(new Vector2(x, r.height)); p.Stroke(); }
+            for (float y = 20f; y < r.height; y += 20f) { p.BeginPath(); p.MoveTo(new Vector2(0, y)); p.LineTo(new Vector2(r.width, y)); p.Stroke(); }
+        }
+
+        static void DrawRuler(MeshGenerationContext ctx, float cm)
+        {
+            var p = ctx.painter2D;
+            var r = ctx.visualElement.layout;
+            float w = r.width, h = r.height;
+            const float max = 70f;
+            // 자 바탕
+            p.BeginPath();
+            p.MoveTo(new Vector2(0, 8)); p.LineTo(new Vector2(w, 8)); p.LineTo(new Vector2(w, h)); p.LineTo(new Vector2(0, h)); p.ClosePath();
+            p.fillColor = new Color32(0xf6, 0xe7, 0xb8, 0xff); p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 2f; p.Stroke();
+            // 눈금
+            p.lineWidth = 1.2f;
+            for (int i = 1; i < max; i++)
+            {
+                float x = w * i / max;
+                float len = i % 10 == 0 ? 12f : i % 5 == 0 ? 8f : 4f;
+                p.BeginPath(); p.MoveTo(new Vector2(x, 8)); p.LineTo(new Vector2(x, 8 + len)); p.Stroke();
+            }
+            // 크기 표시
+            float mx = w * Mathf.Clamp01(cm / max);
+            p.BeginPath();
+            p.MoveTo(new Vector2(0, h - 5)); p.LineTo(new Vector2(mx, h - 5));
+            p.strokeColor = new Color(0.91f, 0.47f, 0.23f, 0.7f); p.lineWidth = 6f; p.Stroke();
+            p.BeginPath();
+            p.MoveTo(new Vector2(mx - 7, 0)); p.LineTo(new Vector2(mx + 7, 0)); p.LineTo(new Vector2(mx, 11)); p.ClosePath();
+            p.fillColor = UiKit.TagOrange; p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 1.5f; p.Stroke();
         }
 
         void HideCard()

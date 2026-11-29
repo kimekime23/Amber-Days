@@ -27,7 +27,9 @@ namespace AmberDays.UI
 
         public FontAsset font;
 
-        VisualElement promptBox, keyCircle, marker, fade, toastBox;
+        VisualElement promptBox, keyCircle, marker, fade, toastBox, reelBox, reelZone, reelNeedle, reelTime, alert;
+        Vector3? alertWorld;
+        float alertT;
         Label promptText, promptSub, toast;
         InteractionPoint markerTarget;
         float promptAlpha, toastUntil, fadeAlpha, fadeTarget;
@@ -129,6 +131,9 @@ namespace AmberDays.UI
             toastBox.Add(toast);
             root.Add(toastBox);
 
+            BuildReel(root);
+            BuildAlert(root);
+
             // 페이드
             fade = new VisualElement { pickingMode = PickingMode.Ignore };
             fade.style.position = Position.Absolute;
@@ -174,6 +179,122 @@ namespace AmberDays.UI
             if (v == null) return;
             v.toast.text = msg;
             v.toastUntil = Time.time + seconds;
+        }
+
+        /// <summary>낚시 입질 바: zone(시작·너비, 0~1) 초록칸, needle(0~1) 바늘, timeLeft(0~1) 남은 시간.</summary>
+        public static void ShowReel(float zoneStart, float zoneWidth, float needle, float timeLeft)
+        {
+            var v = instance;
+            if (v == null || v.reelBox == null) return;
+            v.reelBox.style.display = DisplayStyle.Flex;
+            v.reelZone.style.left = Length.Percent(zoneStart * 100f);
+            v.reelZone.style.width = Length.Percent(zoneWidth * 100f);
+            v.reelNeedle.style.left = Length.Percent(Mathf.Clamp01(needle) * 100f);
+            v.reelTime.style.width = Length.Percent(Mathf.Clamp01(timeLeft) * 100f);
+            bool inZone = needle >= zoneStart && needle <= zoneStart + zoneWidth;
+            v.reelNeedle.style.backgroundColor = inZone ? (Color)new Color32(0x3e, 0x6b, 0x1f, 0xff) : WoodD;
+        }
+
+        public static void HideReel()
+        {
+            var v = instance;
+            if (v == null || v.reelBox == null) return;
+            v.reelBox.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>입질 알림 "!"를 이 월드 위치 위에 띄움(null이면 숨김).</summary>
+        public static void ShowAlert(Vector3? world)
+        {
+            var v = instance;
+            if (v == null || v.alert == null) return;
+            if (world.HasValue && !v.alertWorld.HasValue) v.alertT = 0f;
+            v.alertWorld = world;
+            if (!world.HasValue) v.alert.style.display = DisplayStyle.None;
+        }
+
+        void BuildReel(VisualElement root)
+        {
+            reelBox = new VisualElement { name = "reel", pickingMode = PickingMode.Ignore };
+            reelBox.style.position = Position.Absolute;
+            reelBox.style.bottom = 36;
+            reelBox.style.left = Length.Percent(50);
+            reelBox.style.translate = new Translate(Length.Percent(-50), 0);
+            reelBox.style.width = 480;
+            reelBox.style.backgroundColor = UiKit.Kraft;
+            UiKit.Border(reelBox, 3f, WoodD, 14f, 5f);
+            UiKit.Pad(reelBox, 16f, 10f);
+            reelBox.style.display = DisplayStyle.None;
+
+            var title = new Label("초록칸에 바늘이 올 때 E!") { pickingMode = PickingMode.Ignore };
+            title.style.color = Cocoa;
+            title.style.fontSize = 18;
+            title.style.unityTextAlign = TextAnchor.MiddleCenter;
+            title.style.marginBottom = 8;
+            reelBox.Add(title);
+
+            var wrap = new VisualElement { pickingMode = PickingMode.Ignore };
+            wrap.style.height = 34;
+            reelBox.Add(wrap);
+            var track = new VisualElement { pickingMode = PickingMode.Ignore };
+            track.style.position = Position.Absolute;
+            track.style.left = track.style.right = 0;
+            track.style.top = 4;
+            track.style.bottom = 4;
+            track.style.backgroundColor = UiKit.CreamI;
+            UiKit.Border(track, 2.5f, WoodD, 8f);
+            track.style.overflow = Overflow.Hidden;
+            wrap.Add(track);
+            reelZone = new VisualElement { pickingMode = PickingMode.Ignore };
+            reelZone.style.position = Position.Absolute;
+            reelZone.style.top = reelZone.style.bottom = 0;
+            reelZone.style.backgroundColor = (Color)new Color32(0x8f, 0xb3, 0x5a, 0xff);
+            reelZone.style.borderLeftWidth = reelZone.style.borderRightWidth = 2;
+            reelZone.style.borderLeftColor = reelZone.style.borderRightColor = (Color)new Color32(0x5e, 0x7f, 0x32, 0xff);
+            track.Add(reelZone);
+            reelNeedle = new VisualElement { pickingMode = PickingMode.Ignore };
+            reelNeedle.style.position = Position.Absolute;
+            reelNeedle.style.top = 0;
+            reelNeedle.style.bottom = 0;
+            reelNeedle.style.width = 7;
+            reelNeedle.style.translate = new Translate(Length.Percent(-50), 0);
+            reelNeedle.style.backgroundColor = WoodD;
+            UiKit.Radius(reelNeedle, 3.5f);
+            wrap.Add(reelNeedle);
+
+            var timeBg = new VisualElement { pickingMode = PickingMode.Ignore };
+            timeBg.style.height = 6;
+            timeBg.style.marginTop = 8;
+            timeBg.style.backgroundColor = new Color(0.36f, 0.22f, 0.13f, 0.18f);
+            UiKit.Radius(timeBg, 3f);
+            reelTime = new VisualElement { pickingMode = PickingMode.Ignore };
+            reelTime.style.height = 6;
+            reelTime.style.backgroundColor = Amber;
+            UiKit.Radius(reelTime, 3f);
+            timeBg.Add(reelTime);
+            reelBox.Add(timeBg);
+            root.Add(reelBox);
+        }
+
+        void BuildAlert(VisualElement root)
+        {
+            alert = new VisualElement { name = "biteAlert", pickingMode = PickingMode.Ignore };
+            alert.style.position = Position.Absolute;
+            alert.style.width = alert.style.height = 58;
+            alert.style.backgroundColor = UiKit.Paper;
+            UiKit.Border(alert, 3f, WoodD, 29f, 5f);
+            alert.style.alignItems = Align.Center;
+            alert.style.justifyContent = Justify.Center;
+            alert.style.display = DisplayStyle.None;
+            var mark = new Label("!") { pickingMode = PickingMode.Ignore };
+            mark.style.fontSize = 40;
+            mark.style.color = Amber;
+            mark.style.unityFontStyleAndWeight = FontStyle.Bold;
+            mark.style.unityTextOutlineColor = WoodD;
+            mark.style.unityTextOutlineWidth = 0.25f;
+            mark.style.unityTextAlign = TextAnchor.MiddleCenter;
+            mark.style.marginTop = -4;
+            alert.Add(mark);
+            root.Add(alert);
         }
 
         /// <summary>화면을 어둡게(1.1초) → mid 실행 → 다시 밝게 → after 실행.</summary>
@@ -223,6 +344,20 @@ namespace AmberDays.UI
                 marker.style.display = DisplayStyle.Flex;
             }
             else marker.style.display = DisplayStyle.None;
+
+            // 입질 "!": 찌 위에 톡 튀어나와 흔들림
+            if (alertWorld.HasValue && cam != null && alert.panel != null)
+            {
+                alertT += dt;
+                var pp = RuntimePanelUtils.CameraTransformWorldToPanel(alert.panel, alertWorld.Value + Vector3.up * 0.5f, cam);
+                alert.style.left = pp.x - 29f;
+                alert.style.top = pp.y - 70f;
+                float pop = alertT < 0.18f ? Mathf.Lerp(0.3f, 1.25f, alertT / 0.18f) : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((alertT - 0.18f) / 0.12f));
+                alert.style.scale = new Scale(new Vector2(pop, pop));
+                alert.style.rotate = new Rotate(Mathf.Sin(alertT * 24f) * 8f);
+                alert.style.display = DisplayStyle.Flex;
+            }
+            else if (alert != null) alert.style.display = DisplayStyle.None;
         }
 
         /// <summary>토스트 바탕: 반투명 주황빛 마스킹테이프, 양 끝은 지그재그로 찢긴 모양 + 옅은 결 무늬.</summary>

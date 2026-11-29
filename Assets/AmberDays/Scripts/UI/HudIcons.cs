@@ -163,6 +163,21 @@ namespace AmberDays.UI
             p.Stroke();
         }
 
+        public static void Fish(Painter2D p, Func<float, float, Vector2> P, float s)
+        {
+            p.BeginPath();
+            p.MoveTo(P(22, 16));
+            p.QuadraticCurveTo(P(14, 6), P(5, 16));
+            p.QuadraticCurveTo(P(14, 26), P(22, 16));
+            p.LineTo(P(28, 10));
+            p.LineTo(P(28, 22));
+            p.LineTo(P(22, 16));
+            p.Stroke();
+            p.BeginPath();
+            p.MoveTo(P(10.4f, 14.5f)); p.Arc(P(9.5f, 14.5f), 0.9f * s, 0, 360);
+            p.Fill();
+        }
+
         public static void Pages(Painter2D p, Func<float, float, Vector2> P, float s)
         {
             p.BeginPath();

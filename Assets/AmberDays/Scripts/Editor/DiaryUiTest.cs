@@ -66,7 +66,7 @@ namespace AmberDays.EditorTools
             string shotDir;
 
             // 저장 데이터 되돌리기용
-            string diaryBackup, paintingBackup;
+            string diaryBackup, paintingBackup, fishBackup;
             HashSet<string> photos0, paintings0;
 
             IEnumerator Start()
@@ -96,7 +96,7 @@ namespace AmberDays.EditorTools
             void Update()
             {
                 if (started < 0f) started = Time.realtimeSinceStartup;
-                if (Done || Time.realtimeSinceStartup - started < 180f) return;
+                if (Done || Time.realtimeSinceStartup - started < 300f) return;
                 Record(false, "시간 초과(멈춤)");
                 Restore();
                 LastFail = fail;
@@ -264,6 +264,7 @@ namespace AmberDays.EditorTools
                     yield return new WaitForSeconds(0.5f);
                     yield return Shot("11_fish_wait");
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Bite && Time.time - tw < 15f) yield return null;
+                    yield return new WaitForSeconds(0.6f);
                     yield return Shot("12_fish_bite");
                     spot.simulatePress = true;
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Show && Time.time - tw < 20f) yield return null;
@@ -272,6 +273,25 @@ namespace AmberDays.EditorTools
                     spot.simulatePress = true;
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Idle && Time.time - tw < 25f) yield return null;
                     Record(spot.state == AmberDays.Interaction.FishingSpot.State.Idle && spot.Catches >= 1, $"낚시 한 번: {spot.LastFish.name} {spot.LastSizeCm:0}cm");
+                    var fishRecs = SaveService.LoadFish();
+                    Record(fishRecs.TryGetValue(spot.LastFish.name, out var fr) && fr.count >= 1, $"물고기 도감 기록: {spot.LastFish.name} {fr?.count}마리, 최대 {fr?.maxCm:0}cm");
+
+                    // 오두막으로 돌아가 다이어리 도감 탭 확인
+                    string caughtName = spot.LastFish.name;
+                    SceneManager.LoadScene(SceneTravel.CottageScene);
+                    float tc = Time.realtimeSinceStartup;
+                    while ((SceneManager.GetActiveScene().name != SceneTravel.CottageScene || DiaryPanel.Instance == null) && Time.realtimeSinceStartup - tc < 15f) yield return null;
+                    yield return new WaitForSeconds(1.5f);
+                    var diary = DiaryPanel.Instance;
+                    diary.Open();
+                    yield return new WaitForSeconds(0.3f);
+                    yield return Tab(diary, 4);
+                    var croot = FindFirstObjectByType<HudView>().GetComponent<UIDocument>().rootVisualElement;
+                    var dex = croot.Q("dex_" + caughtName);
+                    bool shownName = dex != null && dex.Query<Label>().ToList().Any(l => l.text == caughtName);
+                    Record(shownName, $"다이어리 도감 탭에 {caughtName} 보임");
+                    yield return Shot("14_diary_fishdex");
+                    diary.Close();
                 }
                 var newest = Photos().FirstOrDefault();
                 if (newest != null) File.Copy(Path.Combine(SaveService.PhotosDir, newest), Path.Combine(shotDir, "6_lake_photo.png"), true);
@@ -379,6 +399,7 @@ namespace AmberDays.EditorTools
                 ps.clearColor = true;
                 ps.colorClearValue = Color.clear;
                 // 배치 모드에선 WaitForEndOfFrame이 안 오므로 몇 프레임만 기다림
+                // (주의: 배치 모드 화면 크기가 1600×900과 달라서, 월드 위에 띄우는 마름모·입질 "!"는 스크린샷에서 위치가 어긋나 보임)
                 for (int f = 0; f < 4; f++) yield return null;
                 var ui = Read(uiRt, w, h);
                 ps.targetTexture = prevTarget;
@@ -387,7 +408,6 @@ namespace AmberDays.EditorTools
                 uiRt.Release();
 
                 var camRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-                var prevAspect = cam.aspect;
                 cam.targetTexture = camRt;
                 cam.aspect = w / (float)h;
                 cam.Render();
@@ -428,6 +448,7 @@ namespace AmberDays.EditorTools
             void Backup()
             {
                 diaryBackup = File.Exists(SaveService.DiaryPath) ? File.ReadAllText(SaveService.DiaryPath) : null;
+                fishBackup = File.Exists(SaveService.FishPath) ? File.ReadAllText(SaveService.FishPath) : null;
                 paintingBackup = File.Exists(SaveService.PaintingPath) ? Convert.ToBase64String(File.ReadAllBytes(SaveService.PaintingPath)) : null;
                 photos0 = new HashSet<string>(Photos());
                 paintings0 = new HashSet<string>(SaveService.ListPngs(SaveService.PaintingsDir));
@@ -443,6 +464,8 @@ namespace AmberDays.EditorTools
                 {
                     if (diaryBackup != null) File.WriteAllText(SaveService.DiaryPath, diaryBackup);
                     else if (File.Exists(SaveService.DiaryPath)) File.Delete(SaveService.DiaryPath);
+                    if (fishBackup != null) File.WriteAllText(SaveService.FishPath, fishBackup);
+                    else if (File.Exists(SaveService.FishPath)) File.Delete(SaveService.FishPath);
                     if (paintingBackup != null) File.WriteAllBytes(SaveService.PaintingPath, Convert.FromBase64String(paintingBackup));
                     else if (File.Exists(SaveService.PaintingPath)) File.Delete(SaveService.PaintingPath);
                     foreach (var f in Photos().Where(f => !photos0.Contains(f))) File.Delete(Path.Combine(SaveService.PhotosDir, f));

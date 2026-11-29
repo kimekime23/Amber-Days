@@ -89,6 +89,52 @@ namespace AmberDays
             return list;
         }
 
+        // ------------------------------------------------------------ 물고기 도감(fish.json)
+
+        public class FishRecord
+        {
+            public int count;
+            public float maxCm;
+            public string first; // 처음 잡은 날(yyyy-MM-dd)
+        }
+
+        public static string FishPath => Path.Combine(Application.persistentDataPath, "fish.json");
+
+        public static Dictionary<string, FishRecord> LoadFish()
+        {
+            try
+            {
+                if (File.Exists(FishPath))
+                    return JsonConvert.DeserializeObject<Dictionary<string, FishRecord>>(File.ReadAllText(FishPath)) ?? new Dictionary<string, FishRecord>();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[AmberDays] 물고기 도감 읽기 실패: {e.Message}");
+            }
+            return new Dictionary<string, FishRecord>();
+        }
+
+        /// <summary>잡은 물고기 기록. isNew = 처음 잡음, isBest = 최고 기록 경신(처음이면 false), prevMax = 이전 최고.</summary>
+        public static (bool isNew, bool isBest, float prevMax) RecordFish(string name, float cm)
+        {
+            var all = LoadFish();
+            bool isNew = !all.TryGetValue(name, out var r);
+            if (isNew) all[name] = r = new FishRecord { first = TodayKey };
+            float prev = r.maxCm;
+            bool best = !isNew && cm > prev;
+            r.count++;
+            r.maxCm = Mathf.Max(r.maxCm, cm);
+            try
+            {
+                File.WriteAllText(FishPath, JsonConvert.SerializeObject(all, Formatting.Indented));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[AmberDays] 물고기 도감 저장 실패: {e.Message}");
+            }
+            return (isNew, best, prev);
+        }
+
         public static string NewImageName(string prefix) => $"{prefix}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.png";
 
         public static event Action<string> EventLogged;

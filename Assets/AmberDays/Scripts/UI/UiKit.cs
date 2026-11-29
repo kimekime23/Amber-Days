@@ -115,6 +115,38 @@ namespace AmberDays.UI
             return frame;
         }
 
+        /// <summary>원형 고무도장(두 겹 테두리 + 글자). 붉은 잉크, 살짝 기울임.</summary>
+        public static VisualElement InkStamp(string text, float size, float fontSize, float rotate = -12f)
+        {
+            var s = new VisualElement { pickingMode = PickingMode.Ignore };
+            s.style.width = s.style.height = size;
+            s.style.alignItems = Align.Center;
+            s.style.justifyContent = Justify.Center;
+            s.style.rotate = new Rotate(rotate);
+            s.style.opacity = 0.85f;
+            s.generateVisualContent += ctx =>
+            {
+                var p = ctx.painter2D;
+                var r = ctx.visualElement.layout;
+                var c = new Vector2(r.width / 2f, r.height / 2f);
+                p.strokeColor = Ribbon;
+                foreach (var (inset, w) in new[] { (3f, 3f), (9f, 1.4f) })
+                {
+                    float rad = r.width / 2f - inset;
+                    p.lineWidth = w;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(rad, 0f));
+                    p.Arc(c, rad, 0, 360);
+                    p.Stroke();
+                }
+            };
+            var t = Text(text, fontSize, Ribbon, true);
+            t.pickingMode = PickingMode.Ignore;
+            t.style.unityTextAlign = TextAnchor.MiddleCenter;
+            s.Add(t);
+            return s;
+        }
+
         /// <summary>창 오른쪽 위 모서리에 걸치는 종이 태그 닫기 버튼(부모 기준 absolute).</summary>
         public static VisualElement CloseButton(Action onClose)
         {

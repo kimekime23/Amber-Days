@@ -1,0 +1,423 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using AmberDays.UI;
+using AmberDays.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace AmberDays.EditorTools
+{
+    /// <summary>
+    /// 개발용 점검: HUD 하얀 아이콘 · 사진 찍기 · 다이어리 스크랩북(탭 → 서랍 → 끌어다 붙이기 · 휠 · 우클릭 떼기 · 다시 열면 그대로)
+    /// · 호숫가에서도 사진 찍기. 실제 포인터 이벤트를 패널에 보내서 확인하고, UI까지 합친 스크린샷을 남김.
+    /// 배치: -executeMethod AmberDays.EditorTools.DiaryUiTest.RunBatch [-shotDir 경로]
+    /// 끝나면 diary.json · painting.png를 원래대로 돌리고 테스트 중 생긴 사진·그림 파일을 지움.
+    /// </summary>
+    [InitializeOnLoad]
+    public static class DiaryUiTest
+    {
+        const string Key = "AmberDays.DiaryUiTest.Batch";
+        const string ShotKey = "AmberDays.DiaryUiTest.ShotDir";
+
+        static DiaryUiTest()
+        {
+            EditorApplication.playModeStateChanged += s =>
+            {
+                if (s == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(Key, false))
+                    new GameObject("[DiaryUiTest]").AddComponent<Runner>().batch = true;
+                if (s == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(Key, false))
+                {
+                    SessionState.SetBool(Key, false);
+                    EditorApplication.Exit(Runner.LastFail == 0 && Runner.Done ? 0 : 1);
+                }
+            };
+        }
+
+        [MenuItem("Amber Days/Dev/Run Diary UI Test (Play)", priority = 402)]
+        static void RunMenu() => new GameObject("[DiaryUiTest]").AddComponent<Runner>();
+
+        [MenuItem("Amber Days/Dev/Run Diary UI Test (Play)", true)]
+        static bool RunValidate() => Application.isPlaying;
+
+        public static void RunBatch()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-shotDir");
+            SessionState.SetString(ShotKey, i >= 0 && i + 1 < args.Length ? args[i + 1] : Path.GetFullPath("Temp/diary_shots"));
+            SessionState.SetBool(Key, true);
+            EditorSceneManager.OpenScene(AmberDaysProjectSetup.ScenePath, OpenSceneMode.Single);
+            EditorApplication.EnterPlaymode();
+        }
+
+        class Runner : MonoBehaviour
+        {
+            public bool batch;
+            public static int LastFail;
+            public static bool Done;
+            readonly StringBuilder log = new StringBuilder();
+            int ok, fail;
+            string shotDir;
+
+            // 저장 데이터 되돌리기용
+            string diaryBackup, paintingBackup;
+            HashSet<string> photos0, paintings0;
+
+            IEnumerator Start()
+            {
+                DontDestroyOnLoad(gameObject);
+                shotDir = SessionState.GetString(ShotKey, Path.GetFullPath("Temp/diary_shots"));
+                Directory.CreateDirectory(shotDir);
+                Backup();
+                yield return new WaitForSeconds(1.5f);
+                yield return Cottage();
+                yield return Lake();
+                Restore();
+                LastFail = fail;
+                Done = true;
+                var result = $"[AmberDays][DiaryUi] 결과: 통과 {ok}, 실패 {fail}\n{log}";
+                Debug.Log(result);
+                File.WriteAllText(Path.Combine(shotDir, "diary_ui_result.txt"), result);
+                if (batch) EditorApplication.ExitPlaymode();
+                Destroy(gameObject);
+            }
+
+            void OnApplicationQuit() => Restore();
+
+            float started = -1f;
+
+            // 어디서 멈추면 3분 뒤 실패로 끝냄(저장 데이터는 되돌림)
+            void Update()
+            {
+                if (started < 0f) started = Time.realtimeSinceStartup;
+                if (Done || Time.realtimeSinceStartup - started < 180f) return;
+                Record(false, "시간 초과(멈춤)");
+                Restore();
+                LastFail = fail;
+                Done = true;
+                File.WriteAllText(Path.Combine(shotDir, "diary_ui_result.txt"), $"[AmberDays][DiaryUi] 시간 초과: 통과 {ok}, 실패 {fail}\n{log}");
+                if (batch) EditorApplication.ExitPlaymode();
+                Destroy(gameObject);
+            }
+
+            // ------------------------------------------------------------ 오두막
+
+            IEnumerator Cottage()
+            {
+                var hud = FindFirstObjectByType<HudView>();
+                var root = hud.GetComponent<UIDocument>().rootVisualElement;
+                var bar = root.Q("tools");
+                var names = bar != null ? string.Join(",", bar.Children().Select(c => c.name)) : "(없음)";
+                Record(bar != null && root.Q("bPhoto") != null && root.Q("bEdit") != null && root.Q("bTime") != null && bar.IndexOf(root.Q("bPhoto")) == 0,
+                    $"오른쪽 위 아이콘 줄: {names}");
+                yield return Shot("0_cottage_hud");
+
+                // 사진 찍기
+                int n0 = Photos().Count;
+                FindFirstObjectByType<PhotoCamera>().Snap();
+                yield return new WaitForSeconds(0.5f);
+                Record(Photos().Count == n0 + 1, $"오두막에서 사진 찍기: {n0} → {Photos().Count}");
+                yield return new WaitForSeconds(0.6f);
+
+                // 그림 한 장 모으기(그린 것처럼 dirty 켜고 걸기)
+                int g0 = SaveService.ListPngs(SaveService.PaintingsDir).Count;
+                var paint = PaintPanel.Instance;
+                paint.Open();
+                typeof(PaintPanel).GetField("dirty", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(paint, true);
+                paint.Close(true);
+                Record(SaveService.ListPngs(SaveService.PaintingsDir).Count == g0 + 1, "이젤에 걸면 그림 서랍에 한 장 모임");
+
+                // 다이어리
+                var diary = DiaryPanel.Instance;
+                diary.Open();
+                yield return new WaitForSeconds(0.4f);
+                Record(DiaryPanel.IsOpen && root.Q("binder") != null, "다이어리 바인더 열림");
+                var decoL = root.Q("pageL").Q("deco");
+                var decoR = root.Q("pageR").Q("deco");
+                int Items() => decoL.childCount + decoR.childCount;
+                int before = Items();
+                yield return Shot("1_diary_open");
+
+                // 스티커: 탭 → 서랍 → 오른쪽 쪽으로 끌기
+                int downs = 0, ups = 0;
+                root.Q("tab_sticker").RegisterCallback<PointerDownEvent>(_ => downs++, TrickleDown.TrickleDown);
+                root.Q("tab_sticker").RegisterCallback<PointerUpEvent>(_ => ups++, TrickleDown.TrickleDown);
+                yield return Click(root.Q("tab_sticker"));
+                Debug.Log($"[AmberDays][DiaryUi] 탭이 받은 이벤트: down {downs}, up {ups}");
+                if (root.Q("drawer").resolvedStyle.display != DisplayStyle.Flex)
+                {
+                    // 가짜 클릭이 Clickable까지 안 닿으면 같은 함수를 직접 부름(끌어다 붙이기는 아래에서 실제 이벤트로 확인)
+                    typeof(DiaryPanel).GetMethod("ToggleTab", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(diary, new object[] { 0 });
+                    yield return null;
+                    Debug.Log("[AmberDays][DiaryUi] 탭 클릭 대신 ToggleTab 직접 호출");
+                }
+                var body = root.Q<ScrollView>("drawerBody");
+                var tabC = root.Q("tab_sticker").worldBound.center;
+                var pk = Panel.Pick(tabC);
+                Record(root.Q("drawer").resolvedStyle.display == DisplayStyle.Flex && body.contentContainer.childCount == DiaryStickers.All.Length,
+                    $"스티커 서랍: {body.contentContainer.childCount}개 (탭 {tabC} 에서 집힌 요소: {pk?.name ?? "없음"} / {pk?.GetType().Name})");
+                if (body.contentContainer.childCount == 0) { diary.Close(); yield break; }
+                var target = decoR.worldBound.center + new Vector2(-60f, -40f);
+                yield return Drag(body.contentContainer[0].worldBound.center, target);
+                Record(decoR.childCount >= 1, $"스티커를 오른쪽 쪽에 붙임 ({Items() - before}개 늘어남)");
+                yield return Drag(body.contentContainer[2].worldBound.center, decoR.worldBound.center + new Vector2(110f, 120f));
+                yield return Drag(body.contentContainer[4].worldBound.center, decoL.worldBound.center + new Vector2(150f, 170f));
+                Record(decoL.childCount >= 1, "스티커를 왼쪽 쪽에도 붙임");
+
+                // 휠로 돌리기
+                var sticker = decoR[0];
+                var item = (SaveService.DiaryItem)sticker.userData;
+                float rot0 = item.rot;
+                yield return Wheel(sticker.worldBound.center, false);
+                Record(Mathf.Abs(Mathf.DeltaAngle(rot0, item.rot)) > 1f, $"휠로 돌리기: {rot0:0}° → {item.rot:0}°");
+
+                // 사진
+                yield return Tab(diary, 1);
+                Record(body.contentContainer.childCount >= 1, $"사진 서랍: {body.contentContainer.childCount}장");
+                yield return Shot("2_drawer_photo");
+                yield return Drag(body.contentContainer[0].worldBound.center, decoR.worldBound.center + new Vector2(60f, -120f));
+                // 그림
+                yield return Tab(diary, 2);
+                Record(body.contentContainer.childCount >= 1, $"그림 서랍: {body.contentContainer.childCount}장");
+                yield return Drag(body.contentContainer[0].worldBound.center, decoR.worldBound.center + new Vector2(-70f, 110f));
+                int placed = Items();
+
+                // 우클릭으로 떼기(스티커 하나 더 붙였다가)
+                yield return Tab(diary, 0);
+                yield return Drag(body.contentContainer[5].worldBound.center, decoR.worldBound.center);
+                int withExtra = Items();
+                yield return RightClick(decoR[decoR.childCount - 1].worldBound.center);
+                Record(withExtra == placed + 1 && Items() == placed, $"우클릭으로 떼기: {withExtra} → {Items()}");
+                yield return Tab(diary, 0); // 서랍 닫기
+
+                var saved = SaveService.LoadDiary()[SaveService.TodayKey].items?.Count ?? 0;
+                Record(saved == placed, $"저장된 꾸미기 {saved}개 (화면 {placed}개)");
+
+                // 닫았다 다시 열기
+                diary.Close();
+                yield return new WaitForSeconds(0.3f);
+                diary.Open();
+                yield return new WaitForSeconds(0.4f);
+                Record(Items() == placed, $"다시 열어도 그대로: {Items()}개");
+                yield return Shot("3_diary_scrap");
+                yield return Tab(diary, 3);
+                yield return Shot("4_drawer_past");
+                diary.Close();
+                yield return new WaitForSeconds(0.5f);
+            }
+
+            // ------------------------------------------------------------ 호숫가
+
+            IEnumerator Lake()
+            {
+                SceneManager.LoadScene(SceneTravel.LakeScene);
+                float t0 = Time.realtimeSinceStartup;
+                while ((SceneManager.GetActiveScene().name != SceneTravel.LakeScene || FindFirstObjectByType<HudView>() == null) && Time.realtimeSinceStartup - t0 < 15f)
+                    yield return null;
+                yield return new WaitForSeconds(2f);
+                var hud = FindFirstObjectByType<HudView>();
+                Record(hud != null, "호숫가 HUD");
+                if (hud == null) yield break;
+                var root = hud.GetComponent<UIDocument>().rootVisualElement;
+                Record(root.Q("bPhoto") != null, "호숫가에도 카메라 아이콘");
+                yield return Shot("5_lake_hud");
+                int n0 = Photos().Count;
+                FindFirstObjectByType<PhotoCamera>().Snap();
+                yield return new WaitForSeconds(0.5f);
+                Record(Photos().Count == n0 + 1, $"호숫가에서 사진 찍기: {n0} → {Photos().Count}");
+                var newest = Photos().FirstOrDefault();
+                if (newest != null) File.Copy(Path.Combine(SaveService.PhotosDir, newest), Path.Combine(shotDir, "6_lake_photo.png"), true);
+            }
+
+            // ------------------------------------------------------------ 입력 흉내(패널에 실제 이벤트)
+
+            static IPanel Panel => FindFirstObjectByType<HudView>().GetComponent<UIDocument>().rootVisualElement.panel;
+
+            static void Send(EventType type, Vector2 pos, int button = 0, Vector2 delta = default, EventModifiers mods = EventModifiers.None)
+            {
+                var ev = new Event { type = type, mousePosition = pos, button = button, delta = delta, modifiers = mods, clickCount = 1 };
+                var root = Panel.visualTree;
+                EventBase e = type switch
+                {
+                    EventType.MouseDown => PointerDownEvent.GetPooled(ev),
+                    EventType.MouseUp => PointerUpEvent.GetPooled(ev),
+                    EventType.MouseDrag => PointerMoveEvent.GetPooled(ev),
+                    EventType.MouseMove => PointerMoveEvent.GetPooled(ev),
+                    _ => WheelEvent.GetPooled(ev),
+                };
+                // 대상은 그 자리에서 실제로 집히는 요소(포인터를 잡은 요소가 있으면 그쪽으로 감)
+                var picked = Panel.Pick(pos);
+                if (picked == null) Debug.LogWarning($"[AmberDays][DiaryUi] {type} @ {pos}: 집히는 요소 없음");
+                e.target = picked ?? root;
+                root.SendEvent(e);
+                e.Dispose();
+            }
+
+            static IEnumerator Tab(DiaryPanel diary, int index)
+            {
+                typeof(DiaryPanel).GetMethod("ToggleTab", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(diary, new object[] { index });
+                yield return null;
+                yield return null;
+            }
+
+            static IEnumerator Click(VisualElement el)
+            {
+                var c = el.worldBound.center;
+                Send(EventType.MouseMove, c);
+                Send(EventType.MouseDown, c);
+                yield return null;
+                Send(EventType.MouseUp, c);
+                yield return null;
+                yield return null;
+            }
+
+            static IEnumerator RightClick(Vector2 c)
+            {
+                Send(EventType.MouseDown, c, 1);
+                yield return null;
+                Send(EventType.MouseUp, c, 1);
+                yield return null;
+            }
+
+            const System.Reflection.BindingFlags Priv = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+            /// <summary>
+            /// 끌기: 누르기는 실제 포인터 이벤트(서랍 칸·붙인 것의 PointerDown 처리로 끌기 시작)를 보내고,
+            /// 배치 모드에선 가짜 PointerUp이 전달되지 않아 움직임·놓기는 같은 처리 함수(MoveDrag·Drop)를 직접 부름.
+            /// </summary>
+            static IEnumerator Drag(Vector2 from, Vector2 to)
+            {
+                var diary = DiaryPanel.Instance;
+                Send(EventType.MouseMove, from);
+                Send(EventType.MouseDown, from);
+                yield return null;
+                var el = typeof(DiaryPanel).GetField("dragEl", Priv).GetValue(diary) as VisualElement;
+                if (el == null)
+                {
+                    Debug.LogWarning($"[AmberDays][DiaryUi] {from} 누르기로 끌기가 시작되지 않음");
+                    yield break;
+                }
+                var move = typeof(DiaryPanel).GetMethod("MoveDrag", Priv);
+                for (int i = 1; i <= 6; i++)
+                {
+                    move.Invoke(diary, new object[] { Vector2.Lerp(from, to, i / 6f) });
+                    yield return null;
+                }
+                el.ReleasePointer(PointerId.mousePointerId);
+                typeof(DiaryPanel).GetMethod("Drop", Priv).Invoke(diary, null);
+                yield return null;
+                yield return null;
+            }
+
+            static IEnumerator Wheel(Vector2 at, bool shift)
+            {
+                Send(EventType.ScrollWheel, at, 0, new Vector2(0, 3f), shift ? EventModifiers.Shift : EventModifiers.None);
+                yield return null;
+            }
+
+            // ------------------------------------------------------------ 스크린샷(카메라 + UI 패널 합성)
+
+            IEnumerator Shot(string name)
+            {
+                const int w = 1600, h = 900;
+                var cam = Camera.main;
+                var doc = FindFirstObjectByType<HudView>().GetComponent<UIDocument>();
+                var ps = doc.panelSettings;
+                var uiRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                var prevTarget = ps.targetTexture;
+                bool prevClear = ps.clearColor;
+                var prevClearValue = ps.colorClearValue;
+                ps.targetTexture = uiRt;
+                ps.clearColor = true;
+                ps.colorClearValue = Color.clear;
+                // 배치 모드에선 WaitForEndOfFrame이 안 오므로 몇 프레임만 기다림
+                for (int f = 0; f < 4; f++) yield return null;
+                var ui = Read(uiRt, w, h);
+                ps.targetTexture = prevTarget;
+                ps.clearColor = prevClear;
+                ps.colorClearValue = prevClearValue;
+                uiRt.Release();
+
+                var camRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+                var prevAspect = cam.aspect;
+                cam.targetTexture = camRt;
+                cam.aspect = w / (float)h;
+                cam.Render();
+                cam.targetTexture = null;
+                cam.ResetAspect();
+                var scene = Read(camRt, w, h);
+                camRt.Release();
+
+                var a = scene.GetPixels32();
+                var b = ui.GetPixels32();
+                for (int i = 0; i < a.Length; i++)
+                {
+                    float t = b[i].a / 255f;
+                    a[i] = new Color32((byte)Mathf.Clamp(b[i].r + a[i].r * (1f - t), 0, 255), (byte)Mathf.Clamp(b[i].g + a[i].g * (1f - t), 0, 255),
+                        (byte)Mathf.Clamp(b[i].b + a[i].b * (1f - t), 0, 255), 255);
+                }
+                scene.SetPixels32(a);
+                File.WriteAllBytes(Path.Combine(shotDir, name + ".png"), scene.EncodeToPNG());
+                Destroy(scene);
+                Destroy(ui);
+            }
+
+            static Texture2D Read(RenderTexture rt, int w, int h)
+            {
+                var prev = RenderTexture.active;
+                RenderTexture.active = rt;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+                RenderTexture.active = prev;
+                return tex;
+            }
+
+            // ------------------------------------------------------------ 저장 데이터 되돌리기
+
+            static List<string> Photos() => SaveService.ListPngs(SaveService.PhotosDir);
+
+            void Backup()
+            {
+                diaryBackup = File.Exists(SaveService.DiaryPath) ? File.ReadAllText(SaveService.DiaryPath) : null;
+                paintingBackup = File.Exists(SaveService.PaintingPath) ? Convert.ToBase64String(File.ReadAllBytes(SaveService.PaintingPath)) : null;
+                photos0 = new HashSet<string>(Photos());
+                paintings0 = new HashSet<string>(SaveService.ListPngs(SaveService.PaintingsDir));
+            }
+
+            bool restored;
+
+            void Restore()
+            {
+                if (restored || photos0 == null) return;
+                restored = true;
+                try
+                {
+                    if (diaryBackup != null) File.WriteAllText(SaveService.DiaryPath, diaryBackup);
+                    else if (File.Exists(SaveService.DiaryPath)) File.Delete(SaveService.DiaryPath);
+                    if (paintingBackup != null) File.WriteAllBytes(SaveService.PaintingPath, Convert.FromBase64String(paintingBackup));
+                    else if (File.Exists(SaveService.PaintingPath)) File.Delete(SaveService.PaintingPath);
+                    foreach (var f in Photos().Where(f => !photos0.Contains(f))) File.Delete(Path.Combine(SaveService.PhotosDir, f));
+                    foreach (var f in SaveService.ListPngs(SaveService.PaintingsDir).Where(f => !paintings0.Contains(f))) File.Delete(Path.Combine(SaveService.PaintingsDir, f));
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[AmberDays][DiaryUi] 저장 되돌리기 실패: {e.Message}");
+                }
+            }
+
+            void Record(bool success, string msg)
+            {
+                if (success) ok++; else fail++;
+                log.AppendLine((success ? "  ✓ " : "  ✗ ") + msg);
+                Debug.Log($"[AmberDays][DiaryUi] {(success ? "OK" : "FAIL")} {msg}");
+            }
+        }
+    }
+}

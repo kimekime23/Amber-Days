@@ -11,7 +11,7 @@ namespace AmberDays.UI
     /// <summary>
     /// 이젤 그림판(프로토타입 #paint). 640×504 종이에 붓으로 그리고, 그 텍스처가 그대로 이젤 캔버스(CanvasQuad)에 걸림.
     /// 도구: 물감 12색, 굵기 3단계, 지우개, 되돌리기(25단계), 새 종이, 이젤에 걸기.
-    /// 닫으면 painting.png로 저장하고, 그렸을 때만 스탬프 paint + 반짝임.
+    /// 닫으면 painting.png로 저장하고, 그렸을 때만 스탬프 paint + 반짝임 + paintings/에 한 장 모으기(다이어리 그림 서랍).
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class PaintPanel : MonoBehaviour
@@ -125,7 +125,7 @@ namespace AmberDays.UI
                 b.style.marginRight = 8;
                 b.style.alignItems = Align.Center;
                 b.style.justifyContent = Justify.Center;
-                UiKit.Border(b, 2.5f, UiKit.WoodD, 14f, 4f);
+                UiKit.PaperTag(b);
                 var dot = new VisualElement { pickingMode = PickingMode.Ignore };
                 float d = Mathf.Max(6f, z * 0.9f);
                 dot.style.width = dot.style.height = d;
@@ -393,7 +393,10 @@ namespace AmberDays.UI
             {
                 tex.SetPixels32(px);
                 tex.Apply(false);
-                File.WriteAllBytes(SaveService.PaintingPath, tex.EncodeToPNG());
+                var png = tex.EncodeToPNG();
+                File.WriteAllBytes(SaveService.PaintingPath, png);
+                // 그린 그림은 다이어리 그림 서랍에도 한 장씩 모아 둠
+                if (dirty) File.WriteAllBytes(Path.Combine(SaveService.PaintingsDir, SaveService.NewImageName("painting")), png);
             }
             catch (System.Exception e)
             {

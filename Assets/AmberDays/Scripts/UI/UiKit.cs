@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace AmberDays.UI
 {
     /// <summary>
-    /// 원목·크림 UI 조각(프로토타입 .ov/.wood/.ph/.xbtn/.tb/.btn 스킨): 화면 덮개, 원목 테 + 크림 종이 창,
-    /// 리본 제목, 둥근 원목 닫기 버튼, 작은 버튼, 주황 버튼, 눌림 표시.
+    /// 원목·크림 UI 조각: 화면 덮개, 원목 테 + 크림 종이 창, 리본 제목, 둥근 원목 닫기 버튼,
+    /// 종이 태그 버튼(크라프트지 + 마스킹테이프, 주황 태그), 눌림 표시.
     /// </summary>
     public static class UiKit
     {
@@ -111,7 +111,13 @@ namespace AmberDays.UI
             }
             frame.Add(ribbon);
 
-            // 둥근 원목 닫기 버튼
+            frame.Add(CloseButton(onClose));
+            return frame;
+        }
+
+        /// <summary>창 오른쪽 위 모서리에 걸치는 둥근 원목 닫기 버튼(부모 기준 absolute).</summary>
+        public static VisualElement CloseButton(Action onClose)
+        {
             var x = new VisualElement { name = "close", pickingMode = PickingMode.Position, tooltip = "닫기" };
             x.style.position = Position.Absolute;
             x.style.right = -16;
@@ -129,22 +135,53 @@ namespace AmberDays.UI
             x.RegisterCallback<PointerEnterEvent>(_ => x.style.backgroundColor = Color.Lerp(Wood, Ribbon, 0.5f));
             x.RegisterCallback<PointerLeaveEvent>(_ => x.style.backgroundColor = Wood);
             x.AddManipulator(new Clickable(() => onClose?.Invoke()));
-            frame.Add(x);
-            return frame;
+            return x;
         }
 
-        /// <summary>작은 크림 버튼(.tb). primary면 주황 버튼(.btn.pri).</summary>
+        // 종이 태그 버튼(B안): 크라프트지 + 마스킹테이프 + 살짝 기울임
+        public static readonly Color Kraft = new Color32(0xf3, 0xe3, 0xc3, 0xff);
+        public static readonly Color KraftEdge = new Color32(0xd6, 0xbd, 0x94, 0xff);
+        public static readonly Color KraftOn = new Color32(0xff, 0xf3, 0xd6, 0xff);
+        public static readonly Color TagOrange = new Color32(0xe9, 0x78, 0x3a, 0xff);
+        public static readonly Color TagOrangeEdge = new Color32(0xb8, 0x57, 0x2f, 0xff);
+        public static readonly Color[] TapeColors =
+        {
+            new Color(0.94f, 0.75f, 0.45f, 0.72f), new Color(0.66f, 0.67f, 0.45f, 0.72f),
+            new Color(0.89f, 0.62f, 0.58f, 0.72f), new Color(0.55f, 0.66f, 0.76f, 0.72f),
+        };
+        static readonly float[] Tilts = { -1.5f, 1f, -0.6f, 1.4f, -1f };
+
+        static int Hash(string s)
+        {
+            int h = 17;
+            foreach (var c in s ?? "") h = h * 31 + c;
+            return h & 0x7fffffff;
+        }
+
+        /// <summary>종이 태그 바탕(테이프 없이): 칩·굵기 버튼 등 모양이 따로 있는 버튼에.</summary>
+        public static void PaperTag(VisualElement b, float radius = 4f)
+        {
+            b.style.backgroundColor = Kraft;
+            Border(b, 1.5f, KraftEdge, radius, 2.5f);
+            b.userData = Kraft;
+        }
+
+        /// <summary>종이 태그 버튼. primary면 주황 태그. 위에 마스킹테이프 조각, 글자마다 정해진 만큼 기울어짐.</summary>
         public static VisualElement Button(string text, Action onClick, bool primary = false, float fontSize = 17f)
         {
             var b = new VisualElement { pickingMode = PickingMode.Position };
-            Color bg = primary ? Amber : CreamP;
+            Color bg = primary ? TagOrange : Kraft;
             b.style.backgroundColor = bg;
-            Border(b, 2.5f, WoodD, 14f, 5f);
+            Border(b, 1.5f, primary ? TagOrangeEdge : KraftEdge, 3f, 2.5f);
             Pad(b, primary ? 22f : 14f, 6f);
-            b.style.marginTop = b.style.marginBottom = 3;
-            b.style.marginLeft = b.style.marginRight = 3;
+            b.style.paddingTop = 8;
+            b.style.marginTop = 8;
+            b.style.marginBottom = 4;
+            b.style.marginLeft = b.style.marginRight = 4;
             b.style.alignItems = Align.Center;
             b.style.justifyContent = Justify.Center;
+            int h = Hash(text);
+            b.style.rotate = new Rotate(Tilts[h % Tilts.Length]);
             var l = Text(text, fontSize, primary ? Color.white : Cocoa);
             l.name = "label";
             l.pickingMode = PickingMode.Ignore;
@@ -152,25 +189,38 @@ namespace AmberDays.UI
             l.style.whiteSpace = WhiteSpace.NoWrap;
             if (primary)
             {
-                l.style.unityTextOutlineColor = WoodD;
-                l.style.unityTextOutlineWidth = 0.15f;
+                l.style.unityTextOutlineColor = TagOrangeEdge;
+                l.style.unityTextOutlineWidth = 0.12f;
             }
             b.Add(l);
+            var tape = new VisualElement { name = "tape", pickingMode = PickingMode.Ignore };
+            tape.style.position = Position.Absolute;
+            tape.style.top = -8;
+            tape.style.left = Length.Percent(50);
+            tape.style.width = 32;
+            tape.style.height = 13;
+            tape.style.translate = new Translate(Length.Percent(-50), 0);
+            tape.style.rotate = new Rotate((h / 7 % 2 == 0) ? -5f : 4f);
+            tape.style.backgroundColor = TapeColors[h / 3 % TapeColors.Length];
+            b.Add(tape);
             b.userData = bg;
-            b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) b.style.backgroundColor = Color.Lerp((Color)b.userData, primary ? Ribbon : CreamI, 0.45f); });
+            b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) b.style.backgroundColor = Color.Lerp((Color)b.userData, primary ? TagOrangeEdge : KraftEdge, 0.35f); });
             b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = (Color)b.userData);
             b.AddManipulator(new Clickable(() => { if (b.enabledSelf) onClick?.Invoke(); }));
             return b;
         }
 
-        /// <summary>눌림(선택) 표시: 밝은 주황 바탕 + 주황 테.</summary>
+        /// <summary>눌림(선택) 표시: 밝은 종이 + 주황 테.</summary>
         public static void SetPressed(VisualElement b, bool on)
         {
-            var bg = on ? AmberL : CreamP;
+            var bg = on ? KraftOn : Kraft;
             b.userData = bg;
             b.style.backgroundColor = bg;
-            var c = on ? Amber : WoodD;
+            var c = on ? TagOrange : KraftEdge;
             b.style.borderTopColor = b.style.borderLeftColor = b.style.borderRightColor = b.style.borderBottomColor = c;
+            float w = on ? 2.5f : 1.5f;
+            b.style.borderTopWidth = b.style.borderLeftWidth = b.style.borderRightWidth = w;
+            b.style.borderBottomWidth = w + 1f;
         }
 
         public static void SetEnabled(VisualElement b, bool on)

@@ -37,13 +37,15 @@ namespace AmberDays.UI
         void OnEnable()
         {
             instance = this;
+            // 사진 찍기(카메라 아이콘 · P)는 HUD가 있는 모든 씬에서
+            if (GetComponent<PhotoCamera>() == null) gameObject.AddComponent<PhotoCamera>();
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.pickingMode = PickingMode.Ignore;
             var f = TopRightButtons.ResolveFont(font);
             if (f != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(f);
 
             // 조작 안내
-            var help = new Label("WASD 이동 · E 상호작용 · Q 내려놓기 · 드래그로 시점 회전 · 휠 확대") { pickingMode = PickingMode.Ignore };
+            var help = new Label("WASD 이동 · E 상호작용 · Q 내려놓기 · P 사진 · 드래그로 시점 회전 · 휠 확대") { pickingMode = PickingMode.Ignore };
             help.style.position = Position.Absolute;
             help.style.left = 16;
             help.style.bottom = 12;

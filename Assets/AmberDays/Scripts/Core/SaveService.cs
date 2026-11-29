@@ -11,6 +11,7 @@ namespace AmberDays
     /// - diary.json: 날짜별 {text, mood, weather, ev}
     /// - layout.json: 옮긴 가구 {id: [x, z, yawDeg]} (Unity 좌표)
     /// - painting.png: 이젤 그림 640×504
+    /// - photos/*.png: 찍은 사진, paintings/*.png: 이젤에 걸 때마다 모은 그림 (다이어리 꾸미기용)
     /// </summary>
     public static class SaveService
     {
@@ -49,7 +50,46 @@ namespace AmberDays
             public string mood;     // happy | calm | meh | tired | sad
             public string weather;  // sun | cloud | rain | wind
             public Dictionary<string, int> ev = new Dictionary<string, int>();
+            public List<DiaryItem> items = new List<DiaryItem>();
         }
+
+        /// <summary>다이어리 쪽에 붙인 꾸미기 하나. x·y는 쪽 안에서의 중심(0~1).</summary>
+        public class DiaryItem
+        {
+            public string kind;   // sticker | photo | painting
+            public string id;     // 스티커 id 또는 파일 이름
+            public int page;      // 0 왼쪽, 1 오른쪽
+            public float x, y;
+            public float rot;
+            public float scale = 1f;
+        }
+
+        /// <summary>찍은 사진(PNG) 폴더.</summary>
+        public static string PhotosDir => EnsureDir("photos");
+        /// <summary>이젤에 건 그림을 한 장씩 모아 두는 폴더.</summary>
+        public static string PaintingsDir => EnsureDir("paintings");
+
+        static string EnsureDir(string name)
+        {
+            var d = Path.Combine(Application.persistentDataPath, name);
+            try { Directory.CreateDirectory(d); } catch (Exception) { }
+            return d;
+        }
+
+        /// <summary>폴더의 PNG 파일 이름들(새것 먼저).</summary>
+        public static List<string> ListPngs(string dir)
+        {
+            var list = new List<string>();
+            try
+            {
+                foreach (var f in Directory.GetFiles(dir, "*.png")) list.Add(Path.GetFileName(f));
+            }
+            catch (Exception) { }
+            list.Sort((a, b) => string.CompareOrdinal(b, a));
+            return list;
+        }
+
+        public static string NewImageName(string prefix) => $"{prefix}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.png";
 
         public static event Action<string> EventLogged;
 

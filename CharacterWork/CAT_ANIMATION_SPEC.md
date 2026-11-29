@@ -81,5 +81,6 @@ Unity에서 고양이 행동(`CatBrain`)은 이미 동작해요. 모델이 오�
 - Unity 반영: 메뉴 **Amber Days → Character → Build Cat**(머티리얼·컨트롤러·`Prefabs/Characters/Cat.prefab`) →
   **Amber Days → Build Room From Layout**.
 - 알려진 차이: 털색이 요청(진저)과 다른 짙은 갈색 장모, 목줄·방울 없음(원본 메시 그대로).
-  간식은 고양이 앞 0.32m(게임) = 작업 크기 0.47m에 놓이는데 목을 뻗어도 코가 0.34m(작업)까지만 닿아요 → `CatInteractable.Feed`의 0.32를 0.23 정도로 줄이면 맞아요.
+  간식은 원래 고양이 앞 0.32m(게임) = 작업 크기 0.47m였는데 목을 뻗어도 코가 0.34m(작업)까지만 닿아서,
+  `CatInteractable.Feed`를 0.23m(게임)로 줄였어요.
   다리가 짧아서 0.8/1.6 m/s에 맞추려고 블렌드 트리에서 걷기·종종걸음 재생 배속을 높였어요(`nativeSpeed` 기준).

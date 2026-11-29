@@ -27,7 +27,8 @@ namespace AmberDays.Cat
             Pet(p, sp);
         }
 
-        /// <summary>cat.feed 2.6초: 웅크림, 1.05에 간식을 고양이 앞 0.32에 놓음 → eat 3.2초, 스탬프 treat.</summary>
+        /// <summary>cat.feed 2.6초: 웅크림, 1.05에 간식을 고양이 앞 0.23에 놓음 → eat 3.2초, 스탬프 treat.
+        /// 0.23 = 리깅 모델 Cat_Eat에서 코가 닿는 거리(작업 크기 0.34 × 0.676). 프로토타입 값은 0.32였음.</summary>
         void Feed(PlayerController p, Vector3 sp)
         {
             cat.Attend(4f);
@@ -38,7 +39,7 @@ namespace AmberDays.Cat
                 var item = p.ReleaseHeld();
                 if (item == null) return;
                 var o = item.transform;
-                var dst = cat.Position + cat.Forward * 0.32f;
+                var dst = cat.Position + cat.Forward * 0.23f;
                 dst.y = 0.03f;
                 var p0 = o.position;
                 Tweens.Run(0.35f, k => o.position = Vector3.Lerp(p0, dst, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.1f, () =>

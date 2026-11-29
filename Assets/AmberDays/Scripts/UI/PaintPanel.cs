@@ -9,8 +9,8 @@ using UnityEngine.UIElements;
 namespace AmberDays.UI
 {
     /// <summary>
-    /// 이젤 그림판(프로토타입 #paint). 640×504 종이에 붓으로 그리고, 그 텍스처가 그대로 이젤 캔버스(CanvasQuad)에 걸림.
-    /// 도구: 물감 12색, 굵기 3단계, 지우개, 되돌리기(25단계), 새 종이, 이젤에 걸기.
+    /// 이젤 그림판. 나무 이젤 위 캔버스(텍스처 640×504, 화면엔 576×454)에 그리고, 그 텍스처가 그대로 이젤 캔버스(CanvasQuad)에 걸림.
+    /// 도구: 나무 팔레트 위 물감 덩어리 12색, 받침대 위 붓 3자루(굵기), 지우개, 되돌리기(25단계), 새 종이, 이젤에 걸기.
     /// 닫으면 painting.png로 저장하고, 그렸을 때만 스탬프 paint + 반짝임 + paintings/에 한 장 모으기(다이어리 그림 서랍).
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -68,103 +68,299 @@ namespace AmberDays.UI
         {
             var root = GetComponent<UIDocument>().rootVisualElement;
             overlay = UiKit.Overlay("paint");
-            var frame = UiKit.WoodWindow("이젤", 1000f, 600f, out var body, () => Close(true));
-            overlay.Add(frame);
             root.Add(overlay);
 
-            body.style.flexDirection = FlexDirection.Row;
-            UiKit.Pad(body, 18f, 18f);
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            overlay.Add(row);
 
-            // 캔버스(원목 액자 안)
-            var wrap = new VisualElement();
-            wrap.style.backgroundColor = UiKit.Wood;
-            UiKit.Border(wrap, 3f, UiKit.WoodD, 10f);
-            UiKit.Pad(wrap, 8f, 8f);
-            wrap.style.alignSelf = Align.Center;
+            // ---- 나무 이젤(다리·받침대는 뒤에 그리고, 캔버스를 올림)
+            var easel = new VisualElement { name = "easel", pickingMode = PickingMode.Ignore };
+            easel.style.width = EaselW;
+            easel.style.height = EaselH;
+            easel.generateVisualContent += DrawEaselBack;
+            row.Add(easel);
+
+            var wrap = new VisualElement { pickingMode = PickingMode.Ignore };
+            wrap.style.position = Position.Absolute;
+            wrap.style.left = (EaselW - CanvasW - 16) / 2f;
+            wrap.style.top = CanvasTop;
+            wrap.style.backgroundColor = (Color)new Color32(0xe2, 0xd3, 0xb8, 0xff); // 캔버스 옆면
+            UiKit.Border(wrap, 2f, UiKit.WoodD, 3f);
+            wrap.style.paddingLeft = wrap.style.paddingTop = 4;
+            wrap.style.paddingRight = 10;
+            wrap.style.paddingBottom = 10;
             canvasEl = new VisualElement { name = "canvas", pickingMode = PickingMode.Position };
-            canvasEl.style.width = 640;
-            canvasEl.style.height = 504;
+            canvasEl.style.width = CanvasW;
+            canvasEl.style.height = CanvasH;
             canvasEl.style.backgroundImage = Background.FromTexture2D(tex);
             wrap.Add(canvasEl);
-            body.Add(wrap);
+            easel.Add(wrap);
             canvasEl.RegisterCallback<PointerDownEvent>(OnDown);
             canvasEl.RegisterCallback<PointerMoveEvent>(OnMove);
             canvasEl.RegisterCallback<PointerUpEvent>(OnUp);
             canvasEl.RegisterCallback<PointerCaptureOutEvent>(_ => EndStroke());
 
-            // 도구
-            var tools = new VisualElement();
-            tools.style.flexGrow = 1;
-            tools.style.marginLeft = 18;
-            body.Add(tools);
-            tools.Add(UiKit.Caption("물감"));
-            var sw = new VisualElement();
-            sw.style.flexDirection = FlexDirection.Row;
-            sw.style.flexWrap = Wrap.Wrap;
-            foreach (var h in Palette)
+            // 위 집게·받침대 앞판(캔버스 위로 겹침)
+            var front = new VisualElement { pickingMode = PickingMode.Ignore };
+            front.style.position = Position.Absolute;
+            front.style.left = front.style.top = front.style.right = front.style.bottom = 0;
+            front.generateVisualContent += DrawEaselFront;
+            easel.Add(front);
+
+            // 받침대 위 붓 3자루 = 굵기
+            string[] brushNames = { "가는 붓", "중간 붓", "굵은 붓" };
+            for (int i = 0; i < Sizes.Length; i++)
             {
-                var c = Hex(h);
-                var b = new VisualElement { pickingMode = PickingMode.Position, tooltip = h };
-                b.style.width = b.style.height = 44;
-                b.style.marginRight = b.style.marginBottom = 7;
-                b.style.backgroundColor = (Color)c;
-                UiKit.Border(b, 3f, UiKit.WoodD, 22f);
+                int idx = i, z = Sizes[i];
+                var b = new VisualElement { name = "brush" + i, pickingMode = PickingMode.Position, tooltip = brushNames[i] };
+                b.style.position = Position.Absolute;
+                b.style.width = 230;
+                b.style.height = 44;
+                b.style.left = 60 + i * 175;
+                b.style.top = TrayY - 40;
+                b.style.rotate = new Rotate(new[] { -5f, 2f, -2.5f }[i]);
+                b.generateVisualContent += ctx => DrawBrush(ctx, idx, z == size, erase ? PaperColor : color);
+                b.AddManipulator(new Clickable(() => { size = z; RefreshTools(); }));
+                sizeButtons.Add((b, z));
+                easel.Add(b);
+            }
+
+            // ---- 오른쪽: 나무 팔레트 + 도구
+            var side = new VisualElement();
+            side.style.marginLeft = 30;
+            side.style.alignItems = Align.Center;
+            row.Add(side);
+
+            var palette = new VisualElement { name = "palette", pickingMode = PickingMode.Ignore };
+            palette.style.width = 380;
+            palette.style.height = 290;
+            palette.generateVisualContent += DrawPalette;
+            side.Add(palette);
+            for (int i = 0; i < Palette.Length && i < BlobSpots.Length; i++)
+            {
+                var c = Hex(Palette[i]);
+                int seed = i;
+                var b = new VisualElement { pickingMode = PickingMode.Position, tooltip = Palette[i] };
+                b.style.position = Position.Absolute;
+                b.style.width = b.style.height = 48;
+                b.style.left = BlobSpots[i].x - 24;
+                b.style.top = BlobSpots[i].y - 24;
+                b.generateVisualContent += ctx => DrawBlob(ctx, c, seed, !erase && c.Equals(color));
                 b.AddManipulator(new Clickable(() => { color = c; erase = false; RefreshTools(); }));
                 swatches.Add((b, c));
-                sw.Add(b);
+                palette.Add(b);
             }
-            tools.Add(sw);
 
-            tools.Add(UiKit.Caption("굵기"));
-            var sizes = new VisualElement();
-            sizes.style.flexDirection = FlexDirection.Row;
-            foreach (var z in Sizes)
-            {
-                var b = new VisualElement { pickingMode = PickingMode.Position };
-                b.style.width = b.style.height = 50;
-                b.style.marginRight = 8;
-                b.style.alignItems = Align.Center;
-                b.style.justifyContent = Justify.Center;
-                UiKit.PaperTag(b);
-                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-                float d = Mathf.Max(6f, z * 0.9f);
-                dot.style.width = dot.style.height = d;
-                dot.style.backgroundColor = UiKit.Cocoa;
-                UiKit.Radius(dot, d * 0.5f);
-                b.Add(dot);
-                int zz = z;
-                b.AddManipulator(new Clickable(() => { size = zz; RefreshTools(); }));
-                sizeButtons.Add((b, z));
-                sizes.Add(b);
-            }
-            tools.Add(sizes);
-
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.marginTop = 14;
+            var tools = new VisualElement();
+            tools.style.flexDirection = FlexDirection.Row;
+            tools.style.marginTop = 18;
             eraseButton = UiKit.Button("지우개", () => { erase = !erase; RefreshTools(); });
-            row.Add(eraseButton);
-            row.Add(UiKit.Button("되돌리기", Undo));
-            tools.Add(row);
+            tools.Add(eraseButton);
+            tools.Add(UiKit.Button("되돌리기", Undo));
             tools.Add(UiKit.Button("새 종이", () => { Snapshot(); PaperFill(); Upload(); dirty = true; }));
-            var spacer = new VisualElement();
-            spacer.style.flexGrow = 1;
-            tools.Add(spacer);
-            tools.Add(UiKit.Button("이젤에 걸기", () => Close(true), primary: true, fontSize: 20f));
+            side.Add(tools);
+            var hang = UiKit.Button("이젤에 걸기", () => Close(true), primary: true, fontSize: 22f);
+            hang.style.marginTop = 14;
+            hang.style.width = 260;
+            side.Add(hang);
+
+            var close = UiKit.CloseButton(() => Close(true));
+            close.style.right = -10;
+            close.style.top = 0;
+            row.Add(close);
             RefreshTools();
         }
 
+        // 이젤 배치(이젤 요소 안 좌표)
+        const float EaselW = 680f, EaselH = 790f, CanvasW = 576f, CanvasH = 454f, CanvasTop = 40f, TrayY = 560f;
+        // 팔레트 위 물감 자리(380×290 안)
+        static readonly Vector2[] BlobSpots =
+        {
+            new Vector2(72, 98), new Vector2(122, 60), new Vector2(180, 44), new Vector2(240, 48),
+            new Vector2(294, 72), new Vector2(332, 114), new Vector2(338, 164), new Vector2(306, 210),
+            new Vector2(252, 240), new Vector2(192, 250), new Vector2(160, 190), new Vector2(232, 156),
+        };
+
         void RefreshTools()
         {
-            foreach (var (b, c) in swatches)
+            foreach (var (b, _) in swatches) b.MarkDirtyRepaint();
+            foreach (var (b, z) in sizeButtons)
             {
-                bool on = !erase && c.Equals(color);
-                var bc = on ? UiKit.Amber : UiKit.WoodD;
-                b.style.borderTopColor = b.style.borderLeftColor = b.style.borderRightColor = b.style.borderBottomColor = bc;
-                b.style.borderTopWidth = b.style.borderLeftWidth = b.style.borderRightWidth = b.style.borderBottomWidth = on ? 5f : 3f;
+                b.style.translate = new Translate(0, z == size ? -14f : 0f);
+                b.MarkDirtyRepaint();
             }
-            foreach (var (b, z) in sizeButtons) UiKit.SetPressed(b, z == size);
             if (eraseButton != null) UiKit.SetPressed(eraseButton, erase);
+        }
+
+        // ------------------------------------------------------------ 그리기(이젤·팔레트·물감·붓)
+
+        static readonly Color EaselWood = new Color32(0xb0, 0x76, 0x42, 0xff);
+        static readonly Color EaselWoodD = new Color32(0x7a, 0x4a, 0x2e, 0xff);
+
+        /// <summary>원 경로(Arc만 쓰면 원점에서 선이 이어지므로 시작점으로 먼저 옮김).</summary>
+        static void Circle(Painter2D p, Vector2 c, float r)
+        {
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(r, 0f));
+            p.Arc(c, r, 0, 360);
+            p.ClosePath();
+        }
+
+        static void WoodLine(Painter2D p, Vector2 a, Vector2 b, float w, Color c)
+        {
+            p.lineCap = LineCap.Round;
+            p.BeginPath(); p.MoveTo(a); p.LineTo(b);
+            p.strokeColor = UiKit.WoodD; p.lineWidth = w + 5f; p.Stroke();
+            p.BeginPath(); p.MoveTo(a); p.LineTo(b);
+            p.strokeColor = c; p.lineWidth = w; p.Stroke();
+        }
+
+        static void WoodRect(Painter2D p, float x0, float y0, float x1, float y1, Color c, float r = 4f)
+        {
+            p.BeginPath();
+            p.MoveTo(new Vector2(x0 + r, y0)); p.LineTo(new Vector2(x1 - r, y0)); p.ArcTo(new Vector2(x1, y0), new Vector2(x1, y0 + r), r);
+            p.LineTo(new Vector2(x1, y1 - r)); p.ArcTo(new Vector2(x1, y1), new Vector2(x1 - r, y1), r);
+            p.LineTo(new Vector2(x0 + r, y1)); p.ArcTo(new Vector2(x0, y1), new Vector2(x0, y1 - r), r);
+            p.LineTo(new Vector2(x0, y0 + r)); p.ArcTo(new Vector2(x0, y0), new Vector2(x0 + r, y0), r);
+            p.ClosePath();
+            p.fillColor = c; p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 2.5f; p.Stroke();
+        }
+
+        static void DrawEaselBack(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            float cx = EaselW / 2f;
+            WoodLine(p, new Vector2(cx, 4), new Vector2(cx, EaselH - 30), 16f, EaselWoodD);           // 뒷다리
+            WoodLine(p, new Vector2(cx - 90, 8), new Vector2(70, EaselH - 6), 20f, EaselWood);         // 앞 왼다리
+            WoodLine(p, new Vector2(cx + 90, 8), new Vector2(EaselW - 70, EaselH - 6), 20f, EaselWood); // 앞 오른다리
+            WoodLine(p, new Vector2(118, EaselH - 110), new Vector2(EaselW - 118, EaselH - 110), 12f, EaselWood); // 아래 가로대
+        }
+
+        static void DrawEaselFront(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            float cx = EaselW / 2f;
+            // 위 집게
+            WoodRect(p, cx - 58, CanvasTop - 30, cx + 58, CanvasTop + 10, EaselWood, 6f);
+            Circle(p, new Vector2(cx, CanvasTop - 10), 6f);
+            p.fillColor = new Color32(0xc7, 0x9b, 0x55, 0xff); p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 2f; p.Stroke();
+            // 받침대(앞판 + 위 턱)
+            WoodRect(p, 30, TrayY, EaselW - 30, TrayY + 26, EaselWood, 5f);
+            WoodRect(p, 30, TrayY - 8, EaselW - 30, TrayY + 2, EaselWoodD, 3f);
+        }
+
+        static void DrawPalette(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            Vector2 V(float x, float y) => new Vector2(x, y);
+            void Shape(float dy)
+            {
+                p.BeginPath();
+                p.MoveTo(V(28, 150 + dy));
+                p.BezierCurveTo(V(20, 60 + dy), V(110, 12 + dy), V(200, 14 + dy));
+                p.BezierCurveTo(V(300, 16 + dy), V(372, 70 + dy), V(370, 150 + dy));
+                p.BezierCurveTo(V(368, 230 + dy), V(300, 282 + dy), V(210, 280 + dy));
+                p.BezierCurveTo(V(140, 278 + dy), V(90, 262 + dy), V(70, 238 + dy));
+                p.BezierCurveTo(V(52, 222 + dy), V(64, 196 + dy), V(44, 180 + dy));
+                p.BezierCurveTo(V(32, 170 + dy), V(28, 162 + dy), V(28, 150 + dy));
+                p.ClosePath();
+            }
+            // 두께(아래로 한 번 더)
+            Shape(8f);
+            p.fillColor = EaselWoodD; p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 3f; p.Stroke();
+            Shape(0f);
+            p.fillColor = new Color32(0xd6, 0xa4, 0x6c, 0xff); p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 3f; p.Stroke();
+            // 나뭇결
+            p.strokeColor = new Color(0.55f, 0.33f, 0.17f, 0.28f);
+            p.lineWidth = 1.5f;
+            foreach (var (y, k) in new[] { (70f, 0.8f), (120f, 1f), (175f, 0.9f), (225f, 0.7f) })
+            {
+                p.BeginPath();
+                p.MoveTo(V(200 - 140 * k, y));
+                p.BezierCurveTo(V(200 - 60 * k, y - 14), V(200 + 60 * k, y + 12), V(200 + 150 * k, y - 4));
+                p.Stroke();
+            }
+            // 엄지 구멍
+            Circle(p, V(98, 208), 22f);
+            p.fillColor = new Color(0.12f, 0.07f, 0.04f, 0.6f); p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 3f; p.Stroke();
+        }
+
+        /// <summary>물감 덩어리: 울퉁불퉁한 원 + 짙은 테 + 반짝임. 고르면 크고 하얀 테.</summary>
+        static void DrawBlob(MeshGenerationContext ctx, Color32 c, int seed, bool on)
+        {
+            var p = ctx.painter2D;
+            var r = ctx.visualElement.layout;
+            var center = new Vector2(r.width / 2f, r.height / 2f);
+            float rad = on ? 20f : 15f;
+            var rng = new System.Random(seed * 7919 + 3);
+            const int n = 9;
+            var pts = new Vector2[n];
+            for (int i = 0; i < n; i++)
+            {
+                float a = (i / (float)n) * Mathf.PI * 2f, rr = rad * (0.82f + 0.3f * (float)rng.NextDouble());
+                pts[i] = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rr;
+            }
+            p.BeginPath();
+            var m0 = (pts[n - 1] + pts[0]) * 0.5f;
+            p.MoveTo(m0);
+            for (int i = 0; i < n; i++)
+            {
+                var m = (pts[i] + pts[(i + 1) % n]) * 0.5f;
+                p.QuadraticCurveTo(pts[i], m);
+            }
+            // ClosePath는 쓰지 않음(곡선이 이미 시작점으로 돌아오고, 닫으면 요소 모서리로 선이 튐)
+            Color cc = c;
+            p.fillColor = cc;
+            p.Fill();
+            p.strokeColor = on ? Color.white : Color.Lerp(cc, Color.black, 0.45f);
+            p.lineWidth = on ? 3.5f : 2f;
+            p.Stroke();
+            Circle(p, center + new Vector2(-rad * 0.35f, -rad * 0.35f), rad * 0.22f);
+            p.fillColor = new Color(1f, 1f, 1f, 0.5f);
+            p.Fill();
+        }
+
+        /// <summary>붓(가로, 붓끝 오른쪽). 붓끝은 지금 물감 색, 굵기마다 털이 두꺼움.</summary>
+        static void DrawBrush(MeshGenerationContext ctx, int idx, bool on, Color32 tip)
+        {
+            var p = ctx.painter2D;
+            float cy = 22f;
+            float bw = new[] { 8f, 13f, 20f }[idx];
+            var handle = new Color[] { new Color32(0x7d, 0x4a, 0x2a, 0xff), new Color32(0xb8, 0x57, 0x2f, 0xff), new Color32(0x5c, 0x7a, 0x9a, 0xff) }[idx];
+            p.lineCap = LineCap.Round;
+            // 손잡이
+            p.BeginPath(); p.MoveTo(new Vector2(10, cy)); p.LineTo(new Vector2(140, cy));
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 11f; p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(10, cy)); p.LineTo(new Vector2(140, cy));
+            p.strokeColor = handle; p.lineWidth = 7f; p.Stroke();
+            // 쇠테
+            p.BeginPath();
+            p.MoveTo(new Vector2(138, cy - bw / 2f - 1)); p.LineTo(new Vector2(170, cy - bw / 2f - 1));
+            p.LineTo(new Vector2(170, cy + bw / 2f + 1)); p.LineTo(new Vector2(138, cy + bw / 2f + 1)); p.ClosePath();
+            p.fillColor = new Color32(0xc9, 0xc4, 0xbb, 0xff); p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 2f; p.Stroke();
+            // 붓털
+            p.BeginPath();
+            p.MoveTo(new Vector2(170, cy - bw / 2f));
+            p.BezierCurveTo(new Vector2(196, cy - bw * 0.62f), new Vector2(214, cy - 2), new Vector2(226, cy));
+            p.BezierCurveTo(new Vector2(214, cy + 2), new Vector2(196, cy + bw * 0.62f), new Vector2(170, cy + bw / 2f));
+            p.ClosePath();
+            Color t = tip;
+            p.fillColor = t; p.Fill();
+            p.strokeColor = UiKit.WoodD; p.lineWidth = 2f; p.Stroke();
+            if (on)
+            {
+                // 고른 붓: 손잡이 아래 작은 주황 표시
+                Circle(p, new Vector2(24, cy), 4f);
+                p.fillColor = UiKit.TagOrange; p.Fill();
+            }
         }
 
         // ------------------------------------------------------------ 열기·닫기

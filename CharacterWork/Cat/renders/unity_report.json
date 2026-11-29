@@ -1,0 +1,25 @@
+{
+"scale": 0.676,
+"boundsMin": [-0.138, -0.084, -0.351],
+"boundsMax": [0.138, 0.378, 0.282],
+"headBone": "Head",
+"headForwardWorld": [0, 0.21, 0.11],
+"mesh": {"vertices": 7372, "triangles": 10743, "bones": 30},
+"controller": {"parameters": ["MoveSpeed", "Pose", "Jump", "JumpUp", "Elevated", "Begging"], "states": 12},
+"clips": [
+  {"name": "Cat_Eat", "length": 0.7, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Groom", "length": 1.2, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Jump_Down", "length": 0.533, "loop": false, "transformCurves": 310},
+  {"name": "Cat_Jump_Up", "length": 0.533, "loop": false, "transformCurves": 310},
+  {"name": "Cat_Petted", "length": 2.6, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Sit", "length": 0.4, "loop": false, "transformCurves": 310},
+  {"name": "Cat_Sit_Beg", "length": 1.5, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Sit_Idle", "length": 3.5, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Sleep_Enter", "length": 0.8, "loop": false, "transformCurves": 310},
+  {"name": "Cat_Sleep_Exit", "length": 1, "loop": false, "transformCurves": 310},
+  {"name": "Cat_Sleep_Loop", "length": 4, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Stand_Idle", "length": 2.4, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Trot", "length": 0.267, "loop": true, "transformCurves": 310},
+  {"name": "Cat_Walk", "length": 0.4, "loop": true, "transformCurves": 310}
+]
+}

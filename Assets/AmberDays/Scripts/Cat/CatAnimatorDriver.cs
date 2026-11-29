@@ -14,8 +14,10 @@ namespace AmberDays.Cat
         public Animator animator;
         [Tooltip("비워 두면 Humanoid가 아니므로 이름에 'head'가 든 본을 찾음")]
         public Transform headBone;
-        [Tooltip("머리 본 로컬 회전에 덧입힐 축(본 방향에 따라 다름)")]
+        [Tooltip("머리 본 로컬 회전에 덧입힐 축(본 방향에 따라 다름). autoHeadYawAxis가 켜져 있으면 무시")]
         public Vector3 headYawAxis = Vector3.up;
+        [Tooltip("매 프레임 고양이의 위쪽(transform.up)을 머리 본 로컬 축으로 바꿔 돌림 → FBX 본 축 방향과 상관없이 좌우로 돎")]
+        public bool autoHeadYawAxis = true;
         public float speedDamp = 0.1f;
 
         static readonly int MoveSpeedId = Animator.StringToHash("MoveSpeed");
@@ -24,6 +26,7 @@ namespace AmberDays.Cat
         static readonly int JumpId = Animator.StringToHash("Jump");
         static readonly int JumpUpId = Animator.StringToHash("JumpUp");
         static readonly int ElevatedId = Animator.StringToHash("Elevated");
+        static readonly int BeggingId = Animator.StringToHash("Begging");
 
         CatBrain brain;
         readonly HashSet<int> has = new HashSet<int>();
@@ -62,6 +65,9 @@ namespace AmberDays.Cat
             if (has.Contains(MoveSpeedId)) animator.SetFloat(MoveSpeedId, brain.Speed, speedDamp, Time.deltaTime);
             if (has.Contains(PoseId)) animator.SetInteger(PoseId, (int)brain.Pose);
             if (has.Contains(ElevatedId)) animator.SetBool(ElevatedId, brain.Elevation > 0.1f);
+            // follow 중 1m 앞에 도착해 앉음 → Cat_Sit_Beg
+            if (has.Contains(BeggingId))
+                animator.SetBool(BeggingId, brain.state == CatBrain.State.Follow && brain.Pose == CatBrain.PoseKind.Sit);
             headYaw = Anim.Damp(headYaw, brain.HeadYaw, 8f, Time.deltaTime);
             if (has.Contains(HeadYawId)) animator.SetFloat(HeadYawId, headYaw / 52f);
         }
@@ -70,7 +76,10 @@ namespace AmberDays.Cat
         {
             // 컨트롤러가 HeadYaw를 안 쓰면 머리 본을 직접 돌림
             if (headBone != null && !has.Contains(HeadYawId) && Mathf.Abs(headYaw) > 0.01f)
-                headBone.localRotation *= Quaternion.AngleAxis(headYaw, headYawAxis);
+            {
+                var axis = autoHeadYawAxis ? Quaternion.Inverse(headBone.rotation) * transform.up : headYawAxis;
+                headBone.localRotation *= Quaternion.AngleAxis(headYaw, axis);
+            }
         }
     }
 }

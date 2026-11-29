@@ -55,6 +55,7 @@ Unity에서 고양이 행동(`CatBrain`)은 이미 동작해요. 모델이 오�
 
 - follow 중 1m 앞에 도착하면 `Pose = 1`(Sit)이에요. 그때 `Cat_Sit_Beg`을 쓰려면 Animator에서
   `MoveSpeed`가 0이 되기 직전 1.6이었는지 구분하기 어려우니, 원하시면 `Begging` Bool을 추가할게요.
+  → 추가함(5장 참고).
 - Animation Event는 필요 없어요(소리를 넣을 때 착지·골골 이벤트를 추가하면 돼요).
 
 ## 4. 상태 규칙 요약 (interactions.json `cat`)
@@ -64,3 +65,21 @@ Unity에서 고양이 행동(`CatBrain`)은 이미 동작해요. 모델이 오�
 - 잠자리 가중치: 불이 켜져 있으면 러그 2곳이 3배
 - follow: 플레이어가 간식을 들면 8m 안(자는 중이면 3.5m)에서 따라와 1m 앞에 앉음
 - 1.2초 동안 거의 못 움직이면 목표를 다시 고름
+
+## 5. 작업 결과 (Tripo 정적 메시 → Blender 리깅, 2026-11-29)
+
+- 원본: `CharacterWork/Cat/00_original/cat_tripo.fbx`(리그·애니 없는 정적 메시 10.7k 삼각형) + 텍스처
+- 파이프라인: `blender -b --factory-startup --python CharacterWork/Cat/scripts/cat_build.py` 한 번이면
+  준비 → 리깅 → 14개 클립 → FBX 내보내기 → `renders/cat_review.png`까지 다시 만들어요. 클립 값은 `cat_clips.py`.
+- 결과물: `Assets/AmberDays/Art/Characters/Cat/` — `Cat.fbx`(메시+스켈레톤), `Animations/Cat@<클립>.fbx`,
+  `Cat_animations.json`, `Textures/T_Cat_BaseColor.jpg`. Blender 원본은 `CharacterWork/Cat/blend/`.
+- 크기·방향: Blender +Y 정면, 원점은 네 발 사이 바닥, 머리(귀) 꼭대기 0.44m. 프리팹 루트에 0.676배를 넣어 게임에서 약 0.30m.
+- 리그 30본: Root, Hips, Spine1, Spine2, Neck, Head, Ear_L/R, Eye_L/R(눈 감기 = 눈 본 로컬 Z 스케일), Tail1~6,
+  앞다리 Upper/Lower/Paw, 뒷다리 Thigh/Shin/Foot/Toe. 가중치는 본까지 거리 + 메시 위 스무딩(털이 길어 자동 열 가중치 대신 사용).
+- 클립: 2장의 14개 모두. `Cat_Look_L/R`은 만들지 않고 `CatAnimatorDriver`가 머리 본을 직접 돌려요(축 자동).
+- `Begging` Bool 추가: `CatAnimatorDriver`가 follow + Sit일 때 켜고, 컨트롤러가 `Cat_Sit_Beg`으로 보냄.
+- Unity 반영: 메뉴 **Amber Days → Character → Build Cat**(머티리얼·컨트롤러·`Prefabs/Characters/Cat.prefab`) →
+  **Amber Days → Build Room From Layout**.
+- 알려진 차이: 털색이 요청(진저)과 다른 짙은 갈색 장모, 목줄·방울 없음(원본 메시 그대로).
+  간식은 고양이 앞 0.32m(게임) = 작업 크기 0.47m에 놓이는데 목을 뻗어도 코가 0.34m(작업)까지만 닿아요 → `CatInteractable.Feed`의 0.32를 0.23 정도로 줄이면 맞아요.
+  다리가 짧아서 0.8/1.6 m/s에 맞추려고 블렌드 트리에서 걷기·종종걸음 재생 배속을 높였어요(`nativeSpeed` 기준).

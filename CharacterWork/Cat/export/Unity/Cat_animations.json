@@ -1,0 +1,146 @@
+{
+ "fps": 30,
+ "character": "Cat.fbx",
+ "clips": [
+  {
+   "name": "Cat_Stand_Idle",
+   "file": "Animations/Cat@Cat_Stand_Idle.fbx",
+   "frames": 72,
+   "seconds": 2.4,
+   "loop": true,
+   "playSeconds": 2.4,
+   "nativeSpeed": null,
+   "notes": "서서 숨쉬기, 꼬리 살랑, 44f 깜빡임"
+  },
+  {
+   "name": "Cat_Walk",
+   "file": "Animations/Cat@Cat_Walk.fbx",
+   "frames": 12,
+   "seconds": 0.4,
+   "loop": true,
+   "playSeconds": 0.4,
+   "nativeSpeed": 0.909,
+   "notes": "0.8 m/s 블렌드 지점용 걷기(가로 순서 보행)"
+  },
+  {
+   "name": "Cat_Trot",
+   "file": "Animations/Cat@Cat_Trot.fbx",
+   "frames": 8,
+   "seconds": 0.2667,
+   "loop": true,
+   "playSeconds": 0.2667,
+   "nativeSpeed": 2.143,
+   "notes": "1.6 m/s 따라오기, 꼬리 세움"
+  },
+  {
+   "name": "Cat_Sit",
+   "file": "Animations/Cat@Cat_Sit.fbx",
+   "frames": 12,
+   "seconds": 0.4,
+   "loop": false,
+   "playSeconds": 0.4,
+   "nativeSpeed": null,
+   "notes": "선 자세 -> 앉은 자세"
+  },
+  {
+   "name": "Cat_Sit_Idle",
+   "file": "Animations/Cat@Cat_Sit_Idle.fbx",
+   "frames": 105,
+   "seconds": 3.5,
+   "loop": true,
+   "playSeconds": 3.5,
+   "nativeSpeed": null,
+   "notes": "앉아서 꼬리 감고 살랑, 30/82f 깜빡임"
+  },
+  {
+   "name": "Cat_Sit_Beg",
+   "file": "Animations/Cat@Cat_Sit_Beg.fbx",
+   "frames": 45,
+   "seconds": 1.5,
+   "loop": true,
+   "playSeconds": 1.5,
+   "nativeSpeed": null,
+   "notes": "올려다보며 꼬리를 크게 흔듦, 앞발 번갈아 꾹꾹"
+  },
+  {
+   "name": "Cat_Groom",
+   "file": "Animations/Cat@Cat_Groom.fbx",
+   "frames": 36,
+   "seconds": 1.2,
+   "loop": true,
+   "playSeconds": 1.2,
+   "nativeSpeed": null,
+   "notes": "오른 앞발 핥기 1.2초에 1번, 눈 반쯤 감음"
+  },
+  {
+   "name": "Cat_Sleep_Enter",
+   "file": "Animations/Cat@Cat_Sleep_Enter.fbx",
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false,
+   "playSeconds": 0.8,
+   "nativeSpeed": null,
+   "notes": "몸을 둥글게 말고 꼬리로 감쌈"
+  },
+  {
+   "name": "Cat_Sleep_Loop",
+   "file": "Animations/Cat@Cat_Sleep_Loop.fbx",
+   "frames": 120,
+   "seconds": 4.0,
+   "loop": true,
+   "playSeconds": 4.0,
+   "nativeSpeed": null,
+   "notes": "둥글게 누워 4초에 한 번 숨, 70f 귀 움찔"
+  },
+  {
+   "name": "Cat_Sleep_Exit",
+   "file": "Animations/Cat@Cat_Sleep_Exit.fbx",
+   "frames": 30,
+   "seconds": 1.0,
+   "loop": false,
+   "playSeconds": 1.0,
+   "nativeSpeed": null,
+   "notes": "고개 들고 기지개 -> 앉은 자세로 끝"
+  },
+  {
+   "name": "Cat_Petted",
+   "file": "Animations/Cat@Cat_Petted.fbx",
+   "frames": 78,
+   "seconds": 2.6,
+   "loop": true,
+   "playSeconds": 2.6,
+   "nativeSpeed": null,
+   "notes": "눈 감고 고개 좌우로 기울임 + 골골 미세 진동"
+  },
+  {
+   "name": "Cat_Eat",
+   "file": "Animations/Cat@Cat_Eat.fbx",
+   "frames": 21,
+   "seconds": 0.7,
+   "loop": true,
+   "playSeconds": 0.7,
+   "nativeSpeed": null,
+   "notes": "고개를 바닥까지 숙이고 0.35초에 한 번 씹기"
+  },
+  {
+   "name": "Cat_Jump_Up",
+   "file": "Animations/Cat@Cat_Jump_Up.fbx",
+   "frames": 16,
+   "seconds": 0.5333,
+   "loop": false,
+   "playSeconds": 0.55,
+   "nativeSpeed": null,
+   "notes": "도약 -> 공중 -> 착지(스크립트가 0.55초 궤적을 움직임)"
+  },
+  {
+   "name": "Cat_Jump_Down",
+   "file": "Animations/Cat@Cat_Jump_Down.fbx",
+   "frames": 16,
+   "seconds": 0.5333,
+   "loop": false,
+   "playSeconds": 0.55,
+   "nativeSpeed": null,
+   "notes": "앞발부터 착지"
+  }
+ ]
+}

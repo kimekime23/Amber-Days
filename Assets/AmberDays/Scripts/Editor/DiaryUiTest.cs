@@ -240,6 +240,14 @@ namespace AmberDays.EditorTools
                 FindFirstObjectByType<PhotoCamera>().Snap();
                 yield return new WaitForSeconds(0.5f);
                 Record(Photos().Count == n0 + 1, $"호숫가에서 사진 찍기: {n0} → {Photos().Count}");
+                // 알림(토스트)은 2.2초 뒤 흐려져 사라져야 함
+                var toastLabel = root.Query<Label>().ToList().FirstOrDefault(l => l.text != null && l.text.StartsWith("찰칵"));
+                var toastBox = toastLabel?.parent;
+                float shown = toastBox != null ? toastBox.resolvedStyle.opacity : -1f;
+                yield return new WaitForSeconds(3.2f);
+                float later = toastBox != null ? toastBox.resolvedStyle.opacity : -1f;
+                Record(toastBox != null && shown > 0.5f && later < 0.01f, $"알림이 사라짐: 찍은 직후 투명도 {shown:0.00} → 3.2초 뒤 {later:0.00}");
+                yield return Shot("9_lake_after_toast");
                 var newest = Photos().FirstOrDefault();
                 if (newest != null) File.Copy(Path.Combine(SaveService.PhotosDir, newest), Path.Combine(shotDir, "6_lake_photo.png"), true);
             }

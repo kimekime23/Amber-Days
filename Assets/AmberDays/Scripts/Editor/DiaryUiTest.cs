@@ -248,6 +248,31 @@ namespace AmberDays.EditorTools
                 float later = toastBox != null ? toastBox.resolvedStyle.opacity : -1f;
                 Record(toastBox != null && shown > 0.5f && later < 0.01f, $"알림이 사라짐: 찍은 직후 투명도 {shown:0.00} → 3.2초 뒤 {later:0.00}");
                 yield return Shot("9_lake_after_toast");
+
+                // 낚시 화면(UI 포함) 모습
+                var spot = FindFirstObjectByType<AmberDays.Interaction.FishingSpot>();
+                if (spot != null)
+                {
+                    var pc = AmberDays.Player.PlayerController.Instance;
+                    pc.transform.position = new Vector3(3f, 0f, -3.9f);
+                    pc.Yaw = 180f;
+                    yield return new WaitForSeconds(0.5f);
+                    yield return Shot("10_fish_idle");
+                    spot.Act(pc);
+                    float tw = Time.time;
+                    while (spot.state != AmberDays.Interaction.FishingSpot.State.Wait && Time.time - tw < 5f) yield return null;
+                    yield return new WaitForSeconds(0.5f);
+                    yield return Shot("11_fish_wait");
+                    while (spot.state != AmberDays.Interaction.FishingSpot.State.Bite && Time.time - tw < 15f) yield return null;
+                    yield return Shot("12_fish_bite");
+                    spot.simulatePress = true;
+                    while (spot.state != AmberDays.Interaction.FishingSpot.State.Show && Time.time - tw < 20f) yield return null;
+                    yield return new WaitForSeconds(0.5f);
+                    yield return Shot("13_fish_card");
+                    spot.simulatePress = true;
+                    while (spot.state != AmberDays.Interaction.FishingSpot.State.Idle && Time.time - tw < 25f) yield return null;
+                    Record(spot.state == AmberDays.Interaction.FishingSpot.State.Idle && spot.Catches >= 1, $"낚시 한 번: {spot.LastFish.name} {spot.LastSizeCm:0}cm");
+                }
                 var newest = Photos().FirstOrDefault();
                 if (newest != null) File.Copy(Path.Combine(SaveService.PhotosDir, newest), Path.Combine(shotDir, "6_lake_photo.png"), true);
             }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -14,7 +14,7 @@ namespace AmberDays.UI
     /// <summary>
     /// 다이어리: 가죽 바인더 스크랩북.
     /// - 겉: 가죽 표지(바느질 선, 모서리 덧가죽, 왼쪽 똑딱이 끈), 가운데 황동 링, 오른쪽 색 인덱스 탭
-    /// - 왼쪽 쪽(모눈 크라프트지): ‹ 날짜 ›, 오늘의 기분 5종, 날씨 4종, 오늘 한 일(스탬프), 일기 글(0.4초 뒤 자동 저장)
+    /// - 왼쪽 쪽(모눈 크라프트지): ‹ 날짜 ›, 오늘 한 일(테이프 스탬프), 일기 글(0.4초 뒤 자동 저장)
     /// - 오른쪽 쪽: 자유롭게 꾸미는 스크랩 장
     /// - 탭(스티커·사진·그림·지난 기록)을 누르면 바인더 옆에 서랍이 열리고, 서랍에서 끌어다 양쪽 쪽 어디에나 붙임.
     ///   붙인 것: 끌어서 옮기기, 휠 돌리기, Shift+휠 크기, 우클릭(또는 밖으로 끌기) 떼기. 날짜별로 diary.json items에 저장.
@@ -25,20 +25,6 @@ namespace AmberDays.UI
     {
         public static DiaryPanel Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance.open;
-
-        static readonly (string id, string label, Color face)[] Moods =
-        {
-            ("happy", "신나요", new Color32(0xff, 0xd2, 0x5a, 0xff)),
-            ("calm", "포근해요", new Color32(0xd7, 0xe2, 0xa6, 0xff)),
-            ("meh", "그저 그래요", new Color32(0xe9, 0xd6, 0xb2, 0xff)),
-            ("tired", "졸려요", new Color32(0xd6, 0xc8, 0xe0, 0xff)),
-            ("sad", "울적해요", new Color32(0xb6, 0xcd, 0xe4, 0xff)),
-        };
-
-        static readonly (string id, string label)[] Weathers =
-        {
-            ("sun", "맑음"), ("cloud", "흐림"), ("rain", "비"), ("wind", "낙엽 바람"),
-        };
 
         // interactions.json diaryStamps (프로토타입 STAMP 문구)
         static readonly (string key, string text)[] Stamps =
@@ -71,11 +57,11 @@ namespace AmberDays.UI
         };
 
         VisualElement overlay, binder, drawer, drawerHead, drawerIcon, dragLayer, emptyHint;
-        VisualElement moodRow, weatherRow, stampList, nextButton;
+        VisualElement stampList, nextButton;
         readonly VisualElement[] decos = new VisualElement[2];
         readonly List<VisualElement> tabEls = new List<VisualElement>();
         ScrollView drawerBody;
-        Label dateLabel, dayLabel, moodLabel, weatherLabel, dateTag, serialLabel, savedLabel, drawerTitle, drawerHint;
+        Label dateLabel, dayLabel, dateTag, serialLabel, savedLabel, drawerTitle, drawerHint;
         TextField text;
         bool open;
         string cur;
@@ -266,7 +252,7 @@ namespace AmberDays.UI
             head.style.flexDirection = FlexDirection.Row;
             head.style.alignItems = Align.Center;
             head.style.marginTop = 18;
-            head.Add(UiKit.Button("‹", () => Shift(-1), fontSize: 20f));
+            head.Add(UiKit.Button("‹ 어제", () => Shift(-1), fontSize: 16f));
             var dateBox = new VisualElement();
             dateBox.style.marginLeft = 8;
             dateBox.style.marginRight = 8;
@@ -278,24 +264,13 @@ namespace AmberDays.UI
             dayLabel = UiKit.Text("", 15f, UiKit.Muted);
             dateBox.Add(dayLabel);
             head.Add(dateBox);
-            nextButton = UiKit.Button("›", () => Shift(1), fontSize: 20f);
+            nextButton = UiKit.Button("내일 ›", () => Shift(1), fontSize: 16f);
             head.Add(nextButton);
             var grow = new VisualElement();
             grow.style.flexGrow = 1;
             head.Add(grow);
             head.Add(RubberStamp());
             left.Add(head);
-
-            // 기분·날씨: 작은 도장 아이콘 줄(고른 것만 진하게 + 잉크 동그라미)
-            var stamps = new VisualElement();
-            stamps.style.marginTop = 10;
-            moodRow = Row();
-            moodLabel = UiKit.Text("", 14f, UiKit.Muted);
-            stamps.Add(StampLine("기분", moodRow, moodLabel));
-            weatherRow = Row();
-            weatherLabel = UiKit.Text("", 14f, UiKit.Muted);
-            stamps.Add(StampLine("날씨", weatherRow, weatherLabel));
-            left.Add(stamps);
 
             stampList = Row();
             stampList.style.flexWrap = Wrap.Wrap;
@@ -394,43 +369,6 @@ namespace AmberDays.UI
             UiKit.Pad(input, 2f, 4f);
         }
 
-        /// <summary>"기분 ○○○○○  포근해요" 한 줄.</summary>
-        static VisualElement StampLine(string name, VisualElement icons, Label picked)
-        {
-            var line = Row();
-            line.style.marginBottom = 2;
-            var l = UiKit.Text(name, 14f, UiKit.Muted);
-            l.style.width = 40;
-            line.Add(l);
-            line.Add(icons);
-            picked.style.marginLeft = 8;
-            line.Add(picked);
-            return line;
-        }
-
-        /// <summary>기분·날씨 도장 하나: 아이콘만, 고르면 진하게 + 잉크 동그라미, 안 고르면 흐리게.</summary>
-        VisualElement StampIcon(string tooltip, Action<MeshGenerationContext> draw, bool on)
-        {
-            var b = new VisualElement { pickingMode = PickingMode.Position, tooltip = tooltip };
-            b.style.width = b.style.height = 44;
-            b.style.alignItems = Align.Center;
-            b.style.justifyContent = Justify.Center;
-            b.style.marginRight = 2;
-            b.style.opacity = on ? 1f : 0.42f;
-            if (on)
-            {
-                b.style.rotate = new Rotate(Rand(-10f, 10f));
-                b.generateVisualContent += DrawInkRing;
-            }
-            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
-            icon.style.width = icon.style.height = 32;
-            icon.generateVisualContent += draw;
-            b.Add(icon);
-            b.RegisterCallback<PointerEnterEvent>(_ => { if (!on) b.style.opacity = 0.75f; });
-            b.RegisterCallback<PointerLeaveEvent>(_ => { if (!on) b.style.opacity = 0.42f; });
-            return b;
-        }
-
         /// <summary>원형 고무도장 "AMBER DAYS".</summary>
         static VisualElement RubberStamp()
         {
@@ -473,26 +411,6 @@ namespace AmberDays.UI
             return s;
         }
 
-        static void DrawInkRing(MeshGenerationContext ctx)
-        {
-            var p = ctx.painter2D;
-            var r = ctx.visualElement.layout;
-            var c = new Vector2(r.width / 2f, r.height / 2f);
-            float rad = r.width / 2f - 2f;
-            p.strokeColor = new Color(0.72f, 0.34f, 0.18f, 0.85f);
-            p.lineWidth = 2.4f;
-            p.lineCap = LineCap.Round;
-            // 손으로 그린 듯 한 바퀴 조금 넘게, 반지름이 살짝 변함
-            p.BeginPath();
-            for (int i = 0; i <= 40; i++)
-            {
-                float t = i / 40f, a = (-60f + t * 380f) * Mathf.Deg2Rad;
-                float rr = rad * (1f + 0.06f * Mathf.Sin(t * 9f));
-                var v = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rr;
-                if (i == 0) p.MoveTo(v); else p.LineTo(v);
-            }
-            p.Stroke();
-        }
 
         // ------------------------------------------------------------ 서랍
 
@@ -984,29 +902,6 @@ namespace AmberDays.UI
             serialLabel.text = $"AMBER DAYS · No.{d.DayOfYear:000}";
             UiKit.SetEnabled(nextButton, string.CompareOrdinal(cur, today) < 0);
 
-            moodRow.Clear();
-            moodLabel.text = "";
-            foreach (var (id, label, faceColor) in Moods)
-            {
-                bool on = en.mood == id;
-                if (on) moodLabel.text = label;
-                var st = StampIcon(label, ctx => DrawFace(ctx, id, faceColor), on);
-                var pick = id;
-                st.AddManipulator(new Clickable(() => { Edit(e => e.mood = e.mood == pick ? null : pick); Render(); }));
-                moodRow.Add(st);
-            }
-            weatherRow.Clear();
-            weatherLabel.text = "";
-            foreach (var (id, label) in Weathers)
-            {
-                bool on = en.weather == id;
-                if (on) weatherLabel.text = label;
-                var st = StampIcon(label, ctx => DrawWeather(ctx, id), on);
-                var pick = id;
-                st.AddManipulator(new Clickable(() => { Edit(e => e.weather = e.weather == pick ? null : pick); Render(); }));
-                weatherRow.Add(st);
-            }
-
             stampList.Clear();
             var ev = en.ev ?? new Dictionary<string, int>();
             var shown = Stamps.Where(s => ev.TryGetValue(s.key, out var n) && n > 0).ToList();
@@ -1198,127 +1093,6 @@ namespace AmberDays.UI
             p.strokeColor = new Color32(0xc9, 0xc4, 0xbb, 0xff);
             p.lineWidth = 2.2f * s;
             p.Stroke();
-        }
-
-        /// <summary>프로토타입 얼굴 SVG(viewBox 32): 원 + 눈 + 입.</summary>
-        static void DrawFace(MeshGenerationContext ctx, string id, Color fill)
-        {
-            var p = ctx.painter2D;
-            float s = ctx.visualElement.contentRect.width / 32f;
-            Vector2 P(float x, float y) => new Vector2(x, y) * s;
-            p.lineWidth = 2f * s;
-            p.strokeColor = UiKit.Cocoa;
-            p.lineCap = LineCap.Round;
-            p.BeginPath();
-            p.Arc(P(16, 16), 13 * s, 0, 360);
-            p.fillColor = fill;
-            p.Fill();
-            p.Stroke();
-            if (id == "tired")
-            {
-                p.lineWidth = 1.8f * s;
-                foreach (var x in new[] { 9f, 18f })
-                {
-                    p.BeginPath();
-                    p.MoveTo(P(x, 14));
-                    p.QuadraticCurveTo(P(x + 2.5f, 16), P(x + 5, 14));
-                    p.Stroke();
-                }
-                p.lineWidth = 2f * s;
-            }
-            else
-            {
-                p.fillColor = UiKit.Cocoa;
-                foreach (var x in new[] { 11.5f, 20.5f })
-                {
-                    p.BeginPath();
-                    p.Arc(P(x, 14), 1.8f * s, 0, 360);
-                    p.Fill();
-                }
-            }
-            p.BeginPath();
-            switch (id)
-            {
-                case "happy": p.MoveTo(P(10, 18)); p.QuadraticCurveTo(P(16, 25), P(22, 18)); break;
-                case "calm": p.MoveTo(P(11, 19)); p.QuadraticCurveTo(P(16, 22), P(21, 19)); break;
-                case "meh": p.MoveTo(P(11, 20)); p.LineTo(P(21, 20)); break;
-                case "tired": p.MoveTo(P(12, 21)); p.QuadraticCurveTo(P(16, 20), P(20, 21)); break;
-                default: p.MoveTo(P(10, 22)); p.QuadraticCurveTo(P(16, 17), P(22, 22)); break;
-            }
-            p.Stroke();
-        }
-
-        /// <summary>날씨 아이콘(프로토타입 SVG를 단순화).</summary>
-        static void DrawWeather(MeshGenerationContext ctx, string id)
-        {
-            var p = ctx.painter2D;
-            float s = ctx.visualElement.contentRect.width / 32f;
-            Vector2 P(float x, float y) => new Vector2(x, y) * s;
-            p.lineWidth = 2f * s;
-            p.strokeColor = UiKit.Cocoa;
-            p.lineCap = LineCap.Round;
-            p.lineJoin = LineJoin.Round;
-
-            void Cloud(float y, Color fill)
-            {
-                p.BeginPath();
-                p.MoveTo(P(9, y + 5));
-                p.LineTo(P(24, y + 5));
-                p.ArcTo(P(29, y + 5), P(29, y), 5 * s);
-                p.ArcTo(P(29, y - 5), P(24, y - 5), 5 * s);
-                p.ArcTo(P(22, y - 12), P(14, y - 9), 6 * s);
-                p.ArcTo(P(11, y - 7), P(9, y - 6), 4 * s);
-                p.ArcTo(P(4, y - 4), P(4, y), 5 * s);
-                p.ArcTo(P(4, y + 5), P(9, y + 5), 5 * s);
-                p.ClosePath();
-                p.fillColor = fill;
-                p.Fill();
-                p.Stroke();
-            }
-
-            switch (id)
-            {
-                case "sun":
-                    p.BeginPath();
-                    p.Arc(P(16, 16), 7 * s, 0, 360);
-                    p.fillColor = new Color32(0xff, 0xd2, 0x5a, 0xff);
-                    p.Fill();
-                    p.Stroke();
-                    foreach (var (x0, y0, x1, y1) in new[] { (16, 3, 16, 6), (16, 26, 16, 29), (3, 16, 6, 16), (26, 16, 29, 16), (7, 7, 9, 9), (23, 23, 25, 25), (25, 7, 23, 9), (9, 23, 7, 25) })
-                    {
-                        p.BeginPath();
-                        p.MoveTo(P(x0, y0));
-                        p.LineTo(P(x1, y1));
-                        p.Stroke();
-                    }
-                    break;
-                case "cloud":
-                    Cloud(18, new Color32(0xef, 0xe7, 0xda, 0xff));
-                    break;
-                case "rain":
-                    Cloud(13, new Color32(0xd9, 0xe2, 0xea, 0xff));
-                    p.strokeColor = new Color32(0x5c, 0x7a, 0x9a, 0xff);
-                    foreach (var x in new[] { 11f, 17f, 23f })
-                    {
-                        p.BeginPath();
-                        p.MoveTo(P(x, 22));
-                        p.LineTo(P(x - 2, 26));
-                        p.Stroke();
-                    }
-                    break;
-                default: // 낙엽 바람
-                    p.BeginPath();
-                    p.MoveTo(P(4, 12)); p.LineTo(P(19, 12)); p.ArcTo(P(22, 12), P(22, 9), 3 * s); p.ArcTo(P(22, 6), P(19, 6), 3 * s);
-                    p.Stroke();
-                    p.BeginPath();
-                    p.MoveTo(P(4, 18)); p.LineTo(P(24, 18)); p.ArcTo(P(27, 18), P(27, 21), 3 * s); p.ArcTo(P(27, 24), P(24, 24), 3 * s);
-                    p.Stroke();
-                    p.BeginPath();
-                    p.Arc(P(25, 8), 3 * s, 0, 360);
-                    p.fillColor = new Color32(0xb8, 0x57, 0x2f, 0xff);
-                    p.Fill();
-                    break;
-            }
         }
     }
 }

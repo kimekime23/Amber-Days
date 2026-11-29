@@ -115,26 +115,17 @@ namespace AmberDays.UI
             return frame;
         }
 
-        /// <summary>창 오른쪽 위 모서리에 걸치는 둥근 원목 닫기 버튼(부모 기준 absolute).</summary>
+        /// <summary>창 오른쪽 위 모서리에 걸치는 종이 태그 닫기 버튼(부모 기준 absolute).</summary>
         public static VisualElement CloseButton(Action onClose)
         {
-            var x = new VisualElement { name = "close", pickingMode = PickingMode.Position, tooltip = "닫기" };
+            var x = Button("닫기 ×", onClose, fontSize: 16f);
+            x.name = "close";
+            x.tooltip = "닫기 (Esc)";
             x.style.position = Position.Absolute;
-            x.style.right = -16;
-            x.style.top = -16;
-            x.style.width = x.style.height = 46;
-            x.style.backgroundColor = Wood;
-            Border(x, 3f, WoodD, 23f, 5f);
-            x.style.alignItems = Align.Center;
-            x.style.justifyContent = Justify.Center;
-            var xl = Text("×", 30f, CreamP);
-            xl.pickingMode = PickingMode.Ignore;
-            xl.style.unityTextAlign = TextAnchor.MiddleCenter;
-            xl.style.marginTop = -4;
-            x.Add(xl);
-            x.RegisterCallback<PointerEnterEvent>(_ => x.style.backgroundColor = Color.Lerp(Wood, Ribbon, 0.5f));
-            x.RegisterCallback<PointerLeaveEvent>(_ => x.style.backgroundColor = Wood);
-            x.AddManipulator(new Clickable(() => onClose?.Invoke()));
+            x.style.right = -22;
+            x.style.top = -22;
+            x.style.marginTop = x.style.marginBottom = x.style.marginLeft = x.style.marginRight = 0;
+            x.style.rotate = new Rotate(5f);
             return x;
         }
 

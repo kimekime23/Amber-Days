@@ -129,9 +129,18 @@ namespace AmberDays.EditorTools
                 int g0 = SaveService.ListPngs(SaveService.PaintingsDir).Count;
                 var paint = PaintPanel.Instance;
                 paint.Open();
+                yield return new WaitForSeconds(0.3f);
+                yield return Shot("7_paint_buttons");
                 typeof(PaintPanel).GetField("dirty", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(paint, true);
                 paint.Close(true);
                 Record(SaveService.ListPngs(SaveService.PaintingsDir).Count == g0 + 1, "이젤에 걸면 그림 서랍에 한 장 모임");
+
+                // 가구 배치 바(종이 태그 버튼) 모습
+                FurnitureEditor.Instance.Begin();
+                yield return new WaitForSeconds(0.3f);
+                yield return Shot("8_edit_bar");
+                FurnitureEditor.Instance.End();
+                yield return new WaitForSeconds(0.3f);
 
                 // 다이어리
                 var diary = DiaryPanel.Instance;

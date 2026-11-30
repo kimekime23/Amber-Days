@@ -54,6 +54,8 @@ namespace AmberDays
         public float ShaftOpacity { get; private set; } = 1f;
 
         public event Action<float> HourChanged;
+        /// <summary>시간대가 하늘을 칠한 직후 불림(하늘 테마용).</summary>
+        public static Action<Material> SkyOverride;
 
         LightingData lighting;
         TimeOfDayData timeData;
@@ -327,6 +329,7 @@ namespace AmberDays
                 var glow = new Color(1f, 240f / 255f, 215f / 255f, 0.5f * Up);
                 skyMaterial.SetColor("_Glow", glow);
                 skyMaterial.SetFloat("_Stars", Smooth(0.35f, 0.95f, 1f - Up));
+                SkyOverride?.Invoke(skyMaterial); // 하늘 테마(SeasonLook)가 같은 자리에서 덮음 → 그리는 순서와 상관없이 반영
             }
         }
     }

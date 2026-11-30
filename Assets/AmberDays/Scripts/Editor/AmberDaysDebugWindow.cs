@@ -23,13 +23,26 @@ namespace AmberDays.EditorTools
             Section("UI 스타일(시험 적용)", $"지금: {(AmberDays.UI.NewUi.On ? "신규 시트 스타일" : "예전 스타일")} · HUD·상호작용 안내·알림·가구 배치·낚시 결과에만 적용, 바꾸면 다음 Play부터");
             Row((AmberDays.UI.NewUi.On ? "예전 스타일로 되돌리기" : "신규 스타일 켜기", () => AmberDays.UI.NewUi.On = !AmberDays.UI.NewUi.On));
 
-            Section("계절", $"지금: {(AmberDays.World.SeasonLook.Winter ? "겨울" : "가을")} · 하늘과 땅 색만 바뀜(시간대 그대로), Play 중에도 바로 반영");
-            Row((AmberDays.World.SeasonLook.Winter ? "가을로" : "겨울로", () =>
+            Section("하늘·땅 테마", $"하늘 {AmberDays.World.SeasonLook.SkyNames[(int)AmberDays.World.SeasonLook.SkyTheme]} · 땅 {AmberDays.World.SeasonLook.GroundNames[(int)AmberDays.World.SeasonLook.GroundTheme]} (시간대 그대로, Play 중에도 바로 반영)");
+            void Refresh()
             {
-                AmberDays.World.SeasonLook.Winter = !AmberDays.World.SeasonLook.Winter;
                 if (Application.isPlaying)
                     foreach (var s in Object.FindObjectsByType<AmberDays.World.SeasonLook>(FindObjectsSortMode.None)) s.Refresh();
-            }));
+            }
+            var skyBtns = new (string, System.Action)[AmberDays.World.SeasonLook.SkyNames.Length];
+            for (int i = 0; i < skyBtns.Length; i++)
+            {
+                int k = i;
+                skyBtns[i] = ("하늘: " + AmberDays.World.SeasonLook.SkyNames[i], () => AmberDays.World.SeasonLook.SkyTheme = (AmberDays.World.SeasonLook.Sky)k);
+            }
+            Row(skyBtns);
+            var groundBtns = new (string, System.Action)[AmberDays.World.SeasonLook.GroundNames.Length];
+            for (int i = 0; i < groundBtns.Length; i++)
+            {
+                int k = i;
+                groundBtns[i] = ("땅: " + AmberDays.World.SeasonLook.GroundNames[i], () => { AmberDays.World.SeasonLook.GroundTheme = (AmberDays.World.SeasonLook.Ground)k; Refresh(); });
+            }
+            Row(groundBtns);
 
             Section("씬 만들기", "편집 모드에서. 손으로 옮긴 가구 배치는 그대로 유지돼요.");
             using (new EditorGUI.DisabledScope(playing))

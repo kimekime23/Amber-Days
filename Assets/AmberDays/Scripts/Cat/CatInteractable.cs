@@ -14,7 +14,7 @@ namespace AmberDays.Cat
 
         public Prompt? GetPrompt(PlayerController p)
         {
-            if (cat == null || cat.state == CatBrain.State.Eat || cat.state == CatBrain.State.Jump || p.Seat != null) return null;
+            if (cat == null || cat.state == CatBrain.State.Eat || cat.state == CatBrain.State.Jump || p.IsLying) return null; // 의자면 일어나서 함(PlayerInteractor)
             if (p.Held != null && p.Held.type == "treat") return cat.Elevation > 0.1f ? (Prompt?)null : new Prompt("고양이에게 간식 주기");
             if (p.Held == null) return new Prompt(cat.state == CatBrain.State.Sleep ? "자는 고양이 쓰다듬기" : "고양이 쓰다듬기");
             return null;

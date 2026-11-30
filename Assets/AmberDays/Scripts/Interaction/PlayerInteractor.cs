@@ -10,7 +10,7 @@ namespace AmberDays.Interaction
     /// <summary>
     /// 상호작용 대상 고르기(interactions.json targetSelection) + E/Space/Enter 실행 + Q 내려놓기.
     /// - 점수 = 거리 - dot(정면, 대상 방향)*0.6 + (disabled ? 0.8 : 0)
-    /// - 앉아 있으면 reachWhileSeated 대상과 자기 좌석만, 침대에 누우면 침대(일어나기)만
+    /// - 의자에 앉아 있으면 reachWhileSeated 대상은 앉은 채로, 다른 대상도 평소 거리 안이면 일어난 뒤 이어서 실행(다른 좌석 제외). 침대에 누우면 침대(일어나기)만
     /// - 익은 음식을 들고 있으면 '먹기'가 우선(침대 제외)
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -18,6 +18,9 @@ namespace AmberDays.Interaction
     {
         PlayerController player;
         readonly List<(InteractionPoint point, IInteractable target)> targets = new List<(InteractionPoint, IInteractable)>();
+
+        /// <summary>침대 가장자리에서 이 거리 안이면 눕기 가능.</summary>
+        public const float BedReach = 0.55f;
 
         public InteractionPoint CurrentPoint { get; private set; }
         public Prompt? CurrentPrompt { get; private set; }
@@ -101,29 +104,56 @@ namespace AmberDays.Interaction
             foreach (var (ip, target) in targets)
             {
                 if (ip == null || !ip.isActiveAndEnabled) continue;
+                // 의자에 앉아 있으면: 앉은 채 닿는 대상(reachWhileSeated)은 그대로, 나머지도 평소 거리 안이면 "일어나서 하기"로 고를 수 있음
+                bool needStand = false;
                 if (seat != null)
                 {
-                    if (!ip.reachWhileSeated) continue;
                     if (ip.seat != null && ip != ownSeatPoint) continue;
                     if (seat.type == Seat.SeatType.Bed && ip != ownSeatPoint) continue;
+                    needStand = !ip.reachWhileSeated && ip != ownSeatPoint;
                 }
                 var d3 = ip.transform.position - p;
                 d3.y = 0f;
                 float d = d3.magnitude;
-                float r = seat != null ? (ip.seatedReachRadius > 0f ? ip.seatedReachRadius : 1.7f) : ip.reach;
+                float r = seat != null && !needStand ? (ip.seatedReachRadius > 0f ? ip.seatedReachRadius : 1.7f) : ip.reach;
+                // 침대는 상호작용 점이 아니라 침대 둘레 어디서든(가장자리까지 거리)
+                if (seat == null && ip.seat != null && ip.seat.type == Seat.SeatType.Bed)
+                {
+                    d = BedApproach.Distance(ip.seat, p);
+                    r = BedReach;
+                }
                 if (d > r && !(seat != null && ip == ownSeatPoint)) continue;
                 var pr = target.GetPrompt(player);
                 if (pr == null) continue;
-                float score = d - (d > 1e-4f ? Vector3.Dot(fwd, d3 / d) : 0f) * 0.6f + (pr.Value.disabled ? 0.8f : 0f);
+                float score = d - (d3.sqrMagnitude > 1e-8f ? Vector3.Dot(fwd, d3.normalized) : 0f) * 0.6f + (pr.Value.disabled ? 0.8f : 0f)
+                              + (needStand ? 0.25f : 0f); // 앉은 채 할 수 있는 게 있으면 그쪽 먼저
                 if (score < best)
                 {
                     best = score;
                     CurrentPoint = ip;
                     CurrentPrompt = pr;
                     var t = target;
-                    currentAct = () => t.Act(player);
+                    currentAct = needStand ? () => StandThen(t) : (System.Action)(() => t.Act(player));
                 }
             }
+        }
+
+        IInteractable afterStand;
+
+        /// <summary>앉은 채 닿지 않는 대상: 먼저 일어나고(0.6초), 다 일어나면 그 상호작용을 이어서 실행.</summary>
+        void StandThen(IInteractable t)
+        {
+            player.StandUp();
+            afterStand = t;
+        }
+
+        void LateUpdate()
+        {
+            if (afterStand == null || player.Busy || player.Seat != null) return;
+            var t = afterStand;
+            afterStand = null;
+            var pr = t.GetPrompt(player);
+            if (pr.HasValue && !pr.Value.disabled) t.Act(player);
         }
 
         void HeldPrompt(HeldItem h)

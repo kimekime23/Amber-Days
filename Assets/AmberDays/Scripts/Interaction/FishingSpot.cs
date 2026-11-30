@@ -557,7 +557,7 @@ namespace AmberDays.Interaction
                 return l;
             }
             // 발바닥 꼬리표 위 번호(흰 글씨)
-            var noL = Text(no > 0 ? $"물고기 도감 No.{no:00}" : "물고기 도감", 14f, Color.white, 86f * k, 13f * k); // 발바닥 그림 오른쪽
+            var noL = Text(no > 0 ? $"No.{no:00}" : "", 15f, Color.white, 86f * k, 13f * k); // 발바닥 그림 오른쪽
             noL.style.unityTextOutlineColor = new Color(0.2f, 0.1f, 0.05f, 0.6f);
             noL.style.unityTextOutlineWidth = 0.15f;
 

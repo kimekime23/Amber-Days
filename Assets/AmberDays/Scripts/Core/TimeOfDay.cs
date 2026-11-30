@@ -56,6 +56,8 @@ namespace AmberDays
         public event Action<float> HourChanged;
         /// <summary>시간대가 하늘을 칠한 직후 불림(하늘 테마용).</summary>
         public static Action<Material> SkyOverride;
+        /// <summary>값이 있으면 조명·하늘·실내 등은 이 시각 기준(시계·시간 흐름은 실제 hour).</summary>
+        public static float? LightHourOverride;
 
         LightingData lighting;
         TimeOfDayData timeData;
@@ -232,7 +234,7 @@ namespace AmberDays
         {
             if (lighting == null) LoadData();
             if (lighting == null) return;
-            float t = hour;
+            float t = LightHourOverride ?? hour; // 하늘 테마(달밤·은하수)면 조명만 밤으로, 시계는 그대로
             Up = Smooth(5.4f, 7f, t) * (1f - Smooth(18.2f, 19.6f, t));
             var sk = SunKey(t);
 

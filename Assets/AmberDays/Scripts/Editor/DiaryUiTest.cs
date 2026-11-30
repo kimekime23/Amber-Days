@@ -434,8 +434,7 @@ namespace AmberDays.EditorTools
                 World.SeasonLook.SkyTheme = sky;
                 World.SeasonLook.GroundTheme = ground;
                 look?.Refresh();
-                yield return null;
-                yield return null;
+                yield return new WaitForSeconds(0.4f); // 밤 조명·눈 내림이 자리 잡을 때까지
                 if (ground == World.SeasonLook.Ground.Snow)
                 {
                     var top = FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "IslandTop");

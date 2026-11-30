@@ -16,6 +16,8 @@ Shader "AmberDays/GradientSky"
         _Moon ("Moon", Range(0, 1)) = 0
         _MoonPos ("Moon (x, y = screen 0..1 from top-left, z = radius / screen height)", Vector) = (0.8, 0.18, 0.055, 0)
         _Galaxy ("Milky Way", Range(0, 1)) = 0
+        _Clouds ("Moonlit clouds", Range(0, 1)) = 0
+        _Meteors ("Shooting stars", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -31,7 +33,7 @@ Shader "AmberDays/GradientSky"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Top, _Mid, _Bottom, _Glow;
-                half _Stars, _StarField, _Moon, _Galaxy;
+                half _Stars, _StarField, _Moon, _Galaxy, _Clouds, _Meteors;
                 float4 _MoonPos;
             CBUFFER_END
 
@@ -110,8 +112,41 @@ Shader "AmberDays/GradientSky"
                     float cloud = Fbm(p * 4.0 + float2(2.3, 0.7));
                     float dust = smoothstep(0.45, 0.75, Fbm(p * 7.0 + float2(9.1, 3.3))) * exp(-d * d / (w * w * 0.25));
                     half3 tint = lerp(half3(0.42, 0.36, 0.78), half3(0.96, 0.74, 0.86), Fbm(p * 2.2 + 5.0));
-                    tint = lerp(tint, half3(1.0, 0.93, 0.80), exp(-d * d / (w * w * 0.12)) * 0.6); // 가운데는 밝은 크림빛
-                    col += tint * band * (0.25 + 0.55 * cloud) * (1.0 - 0.7 * dust) * _Galaxy;
+                    tint = lerp(tint, half3(0.45, 0.80, 0.85), smoothstep(0.55, 0.8, Fbm(p * 1.7 + 11.0)) * 0.6); // 군데군데 청록 성운
+                    tint = lerp(tint, half3(1.0, 0.93, 0.80), exp(-d * d / (w * w * 0.12)) * 0.7); // 가운데는 밝은 크림빛
+                    col += tint * band * (0.35 + 0.85 * cloud) * (1.0 - 0.75 * dust) * _Galaxy;
+                    // 띠 밖에도 옅은 성운 얼룩
+                    col += half3(0.55, 0.30, 0.65) * smoothstep(0.6, 0.85, Fbm(p * 1.3 + 21.0)) * 0.12 * _Galaxy;
+                }
+
+                // 달빛 구름: 천천히 흐르는 옅은 구름, 달 쪽 가장자리는 은빛
+                if (_Clouds > 0.001)
+                {
+                    float2 cp = p * float2(1.4, 3.2) + float2(_Time.y * 0.012, 0);
+                    float c = smoothstep(0.52, 0.78, Fbm(cp));
+                    float2 mc = float2(_MoonPos.x * aspect, _MoonPos.y);
+                    half rim = saturate(1.0 - length(p - mc) * 1.6) * (c * (1.0 - c) * 4.0);
+                    col = lerp(col, half3(0.20, 0.23, 0.38), c * 0.55 * _Clouds);
+                    col += half3(0.75, 0.80, 0.95) * rim * 0.35 * _Clouds;
+                }
+
+                // 별똥별: 3.5초마다 한 줄, 0.6초 동안 비스듬히 지나가며 꼬리가 흐려짐
+                if (_Meteors > 0.001)
+                {
+                    float period = 3.5;
+                    float k = floor(_Time.y / period);
+                    float f = (_Time.y - k * period) / 0.6;
+                    if (f < 1.0)
+                    {
+                        float2 s0 = float2(lerp(0.1, 0.9, Hash21(float2(k, 1.3))) * aspect, lerp(0.05, 0.35, Hash21(float2(k, 7.1))));
+                        float2 md = normalize(float2(-0.8, 0.45));
+                        float2 head = s0 + md * f * 0.35;
+                        float2 rel = p - head;
+                        float along = dot(rel, -md);
+                        float across = abs(dot(rel, float2(-md.y, md.x)));
+                        half m = step(0.0, along) * saturate(1.0 - along / 0.12) * saturate(1.0 - across / 0.0025) * sin(f * 3.14159);
+                        col += half3(1.0, 0.95, 0.85) * m * 1.5 * _Meteors;
+                    }
                 }
 
                 if (_StarField > 0.001)
@@ -135,7 +170,7 @@ Shader "AmberDays/GradientSky"
                     float2 mc = float2(_MoonPos.x * aspect, _MoonPos.y);
                     float r = _MoonPos.z;
                     float dist = length(p - mc);
-                    half halo = exp(-max(dist - r, 0.0) / (r * 1.6)) * 0.35 + exp(-max(dist - r, 0.0) / (r * 5.0)) * 0.12;
+                    half halo = exp(-max(dist - r, 0.0) / (r * 1.6)) * 0.45 + exp(-max(dist - r, 0.0) / (r * 6.0)) * 0.18;
                     col += half3(0.75, 0.80, 0.95) * halo * _Moon;
                     half disc = smoothstep(r, r * 0.97, dist);
                     float2 mp = (p - mc) / r;

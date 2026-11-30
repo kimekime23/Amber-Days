@@ -114,6 +114,7 @@ namespace AmberDays.EditorTools
                 Record(bar != null && root.Q("bPhoto") != null && root.Q("bEdit") != null && root.Q("bTime") != null && bar.IndexOf(root.Q("bPhoto")) == 0,
                     $"오른쪽 위 아이콘 줄: {names}");
                 yield return Shot("0_cottage_hud");
+                yield return WinterShot("0c_cottage_winter");
 
                 // 하단 상호작용 안내(종이 태그) 모양 확인용: 플레이어 안내 갱신을 잠깐 멈추고 직접 띄움
                 var interactor = FindFirstObjectByType<AmberDays.Interaction.PlayerInteractor>();
@@ -244,6 +245,7 @@ namespace AmberDays.EditorTools
                 var root = hud.GetComponent<UIDocument>().rootVisualElement;
                 Record(root.Q("bPhoto") != null, "호숫가에도 카메라 아이콘");
                 yield return Shot("5_lake_hud");
+                yield return WinterShot("5c_lake_winter");
                 int n0 = Photos().Count;
                 FindFirstObjectByType<PhotoCamera>().Snap();
                 yield return new WaitForSeconds(0.5f);
@@ -421,6 +423,24 @@ namespace AmberDays.EditorTools
             }
 
             // ------------------------------------------------------------ 스크린샷(카메라 + UI 패널 합성)
+
+            /// <summary>겨울 모습으로 잠깐 바꿔 찍고 원래 계절로 되돌림(땅·하늘 색이 바뀌었는지도 확인).</summary>
+            IEnumerator WinterShot(string name)
+            {
+                bool prev = World.SeasonLook.Winter;
+                var look = FindFirstObjectByType<World.SeasonLook>();
+                World.SeasonLook.Winter = true;
+                look?.Refresh();
+                yield return null;
+                yield return null;
+                var top = FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).FirstOrDefault(r => r.name == "IslandTop");
+                var c = top != null ? top.material.GetColor("_BaseColor") : Color.black;
+                Record(look != null && c.r > 0.85f && c.b > 0.9f, $"겨울: 섬 윗면이 눈 색 ({c.r:0.00},{c.g:0.00},{c.b:0.00})");
+                yield return Shot(name);
+                World.SeasonLook.Winter = prev;
+                look?.Refresh();
+                yield return null;
+            }
 
             IEnumerator Shot(string name)
             {

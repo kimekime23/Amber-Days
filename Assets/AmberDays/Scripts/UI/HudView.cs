@@ -40,6 +40,8 @@ namespace AmberDays.UI
             instance = this;
             // 사진 찍기(카메라 아이콘 · P)는 HUD가 있는 모든 씬에서
             if (GetComponent<PhotoCamera>() == null) gameObject.AddComponent<PhotoCamera>();
+            // 계절 모습(가을/겨울: 하늘·땅 색)도 모든 씬에서
+            if (GetComponent<World.SeasonLook>() == null) gameObject.AddComponent<World.SeasonLook>();
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.pickingMode = PickingMode.Ignore;
             var f = TopRightButtons.ResolveFont(font);

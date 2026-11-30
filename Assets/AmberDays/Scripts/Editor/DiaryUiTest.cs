@@ -176,9 +176,10 @@ namespace AmberDays.EditorTools
                 var body = root.Q<ScrollView>("drawerBody");
                 var tabC = root.Q("tab_sticker").worldBound.center;
                 var pk = Panel.Pick(tabC);
-                Record(root.Q("drawer").resolvedStyle.display == DisplayStyle.Flex && body.contentContainer.childCount == DiaryStickers.All.Length,
+                Record(root.Q("drawer").resolvedStyle.display == DisplayStyle.Flex && body.contentContainer.childCount == DiaryArt.Stickers.Length,
                     $"스티커 서랍: {body.contentContainer.childCount}개 (탭 {tabC} 에서 집힌 요소: {pk?.name ?? "없음"} / {pk?.GetType().Name})");
                 if (body.contentContainer.childCount == 0) { diary.Close(); yield break; }
+                yield return Shot("1b_drawer_sticker");
                 var target = decoR.worldBound.center + new Vector2(-60f, -40f);
                 yield return Drag(body.contentContainer[0].worldBound.center, target);
                 Record(decoR.childCount >= 1, $"스티커를 오른쪽 쪽에 붙임 ({Items() - before}개 늘어남)");

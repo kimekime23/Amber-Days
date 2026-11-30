@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -12,13 +12,14 @@ using UnityEngine.UIElements;
 namespace AmberDays.UI
 {
     /// <summary>
-    /// 다이어리: 가죽 바인더 스크랩북.
-    /// - 겉: 가죽 표지(바느질 선, 모서리 덧가죽, 왼쪽 똑딱이 끈), 가운데 황동 링, 오른쪽 색 인덱스 탭
-    /// - 왼쪽 쪽(모눈 크라프트지): ‹ 날짜 ›, 오늘 한 일(테이프 스탬프), 일기 글(0.4초 뒤 자동 저장)
-    /// - 오른쪽 쪽: 자유롭게 꾸미는 스크랩 장
-    /// - 탭(스티커·사진·그림·지난 기록)을 누르면 바인더 옆에 서랍이 열리고, 서랍에서 끌어다 양쪽 쪽 어디에나 붙임.
+    /// 다이어리: 가죽 바인더 스크랩북. 모양은 전부 사용자 제공 PNG(Resources/UI/Diary, DiaryArt)를 레이어로 쌓아 만듦.
+    /// 레이어(아래→위): 가죽 표지 → 아래 리본 → 인덱스 탭 → 왼쪽·오른쪽 종이(+ 가장자리 장식, 붙인 것) → 바인더 링 → 표지 모서리 → 똑딱이 끈 → 닫기
+    ///                  + 오른쪽 스티커 패널(탭 서랍)
+    /// - 왼쪽 쪽: 일기 글(손글씨, 0.4초 뒤 자동 저장). 날짜 머리·오늘 한 일·도장 같은 고정 장식 없음
+    /// - 양쪽 쪽 가운데는 비워 두고, 탭(스티커·사진·그림·지난 기록) 서랍에서 끌어다 어디에나 붙임.
     ///   붙인 것: 끌어서 옮기기, 휠 돌리기, Shift+휠 크기, 우클릭(또는 밖으로 끌기) 떼기. 날짜별로 diary.json items에 저장.
-    /// 다이어리 펼치기 행동이 끝나면 열리고, 닫으면(× · Esc) 책을 덮는 동작으로 이어짐.
+    /// - 지난 날짜는 "지난 기록" 탭에서 고르고, 지난 날을 보는 중이면 왼쪽 아래 작은 꼬리표로 오늘로 돌아옴.
+    /// 화면 크기에 맞춰 레퍼런스 크기(1672×941) 무대를 비율 그대로 줄이거나 키움.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class DiaryPanel : MonoBehaviour
@@ -26,42 +27,27 @@ namespace AmberDays.UI
         public static DiaryPanel Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance.open;
 
-        // interactions.json diaryStamps (프로토타입 STAMP 문구)
-        static readonly (string key, string text)[] Stamps =
-        {
-            ("pet", "고양이를 쓰다듬었어요"), ("treat", "고양이에게 간식을 줬어요"), ("drink", "따뜻한 음료를 마셨어요"),
-            ("kettle", "주전자로 차를 끓였어요"), ("cook", "간식을 구웠어요"), ("eat", "구운 간식을 먹었어요"),
-            ("fire", "벽난로에 불을 피웠어요"), ("paint", "그림을 그렸어요"), ("book", "책을 읽었어요"),
-            ("rest", "침대에서 쉬었어요"), ("sleep", "푹 자고 일어났어요"), ("fish", "호숫가에서 물고기를 낚았어요"),
-            ("photo", "사진을 찍었어요"),
-        };
-
-        // 바인더 색
-        static readonly Color Leather = new Color32(0x7a, 0x4a, 0x2e, 0xff);
-        static readonly Color LeatherD = new Color32(0x5b, 0x35, 0x20, 0xff);
-        static readonly Color Thread = new Color(0.88f, 0.72f, 0.53f, 0.85f);
-        static readonly Color Kraft = new Color32(0xf3, 0xe3, 0xc3, 0xff);
-        static readonly Color KraftEdge = new Color32(0xd6, 0xbd, 0x94, 0xff);
-        static readonly Color Grid = new Color(0.62f, 0.45f, 0.26f, 0.16f);
-        static readonly Color Brass = new Color32(0xc7, 0x9b, 0x55, 0xff);
-        static readonly Color BrassD = new Color32(0x6b, 0x4a, 0x26, 0xff);
-        static readonly Color BrassL = new Color32(0xf0, 0xd9, 0xa0, 0xff);
+        // 무대(디자인 레퍼런스 좌표, px)
+        const float StageW = 1720f, StageH = 941f; // 레퍼런스 1672×941 + 스티커 패널이 들어갈 오른쪽 여유
+        static readonly Rect PaperL = new Rect(84f, 112f, 601f, 650f);
+        static readonly Rect PaperR = new Rect(701f, 112f, 616f, 650f);
         static readonly Color[] TapeColors = UiKit.TapeColors;
 
-        static readonly (string id, string title, Color color, HudIcons.Shape icon, string hint)[] Tabs =
+        static readonly (string id, string title, string file, string hint)[] Tabs =
         {
-            ("sticker", "스티커", new Color32(0xe0, 0x6e, 0x32, 0xff), HudIcons.Star, "끌어서 다이어리에 붙여요"),
-            ("photo", "사진", new Color32(0xd3, 0x9b, 0x22, 0xff), HudIcons.Camera, "끌어서 다이어리에 붙여요"),
-            ("painting", "그림", new Color32(0x7d, 0x7b, 0x43, 0xff), HudIcons.Brush, "끌어서 다이어리에 붙여요"),
-            ("past", "지난 기록", new Color32(0x5c, 0x7a, 0x9a, 0xff), HudIcons.Pages, "날짜를 누르면 그날로 가요"),
+            ("sticker", "스티커", "tab_star", "끌어서 다이어리에 붙여요"),
+            ("photo", "사진", "tab_camera", "끌어서 다이어리에 붙여요"),
+            ("painting", "그림", "tab_paint", "끌어서 다이어리에 붙여요"),
+            ("past", "지난 기록", "tab_book", "날짜를 누르면 그날로 가요"),
         };
+        static readonly float[] TabY = { 200f, 315f, 430f, 545f };
+        const float TabX = 1290f;
 
-        VisualElement overlay, binder, drawer, drawerHead, drawerIcon, dragLayer, emptyHint;
-        VisualElement stampList, nextButton;
+        VisualElement overlay, stage, binder, drawer, dragLayer, emptyHint, pastTag;
         readonly VisualElement[] decos = new VisualElement[2];
         readonly List<VisualElement> tabEls = new List<VisualElement>();
         ScrollView drawerBody;
-        Label dateLabel, dayLabel, dateTag, serialLabel, savedLabel, drawerTitle, drawerHint;
+        Label drawerTitle, drawerHint, pastLabel;
         TextField text;
         bool open;
         string cur;
@@ -92,137 +78,112 @@ namespace AmberDays.UI
             overlay.RegisterCallback<PointerDownEvent>(e => { if (e.target == overlay) Close(); });
             root.Add(overlay);
 
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.alignItems = Align.Center;
-            overlay.Add(row);
+            // 무대: 레퍼런스 크기 그대로 배치하고 화면에 맞춰 통째로 비율 유지 확대·축소
+            stage = new VisualElement { name = "stage", pickingMode = PickingMode.Ignore };
+            stage.style.position = Position.Absolute;
+            stage.style.width = StageW;
+            stage.style.height = StageH;
+            stage.style.left = Length.Percent(50);
+            stage.style.top = Length.Percent(50);
+            stage.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+            stage.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
+            overlay.Add(stage);
+            overlay.RegisterCallback<GeometryChangedEvent>(_ => FitStage());
 
-            BuildBinder(row);
-            BuildDrawer(row);
+            BuildBinder();
+            BuildDrawer();
 
+            // 끌고 있는 것은 무대 안(같은 배율)에서 움직여 놓았을 때와 크기가 같게
             dragLayer = new VisualElement { name = "drag", pickingMode = PickingMode.Ignore };
             dragLayer.style.position = Position.Absolute;
             dragLayer.style.left = dragLayer.style.right = dragLayer.style.top = dragLayer.style.bottom = 0;
-            overlay.Add(dragLayer);
+            stage.Add(dragLayer);
+        }
+
+        void FitStage()
+        {
+            var r = overlay.contentRect;
+            if (r.width < 1f || r.height < 1f) return;
+            float s = Mathf.Min(r.width / StageW, r.height / StageH);
+            stage.style.scale = new Scale(new Vector2(s, s));
         }
 
         // ------------------------------------------------------------ 바인더
 
-        void BuildBinder(VisualElement row)
+        void BuildBinder()
         {
-            binder = new VisualElement { name = "binder", pickingMode = PickingMode.Position };
-            binder.style.width = 1120;
-            binder.style.height = 660;
-            binder.style.backgroundColor = Leather;
-            UiKit.Border(binder, 3f, UiKit.WoodD, 26f, 8f);
-            UiKit.Pad(binder, 22f, 20f);
-            row.Add(binder);
+            // 바인더 영역(테스트·드롭 판정용 이름). 표지 그림 자체가 배경
+            binder = DiaryArt.Image("diary_cover", 20f, 88f, 1340f, name: "binder");
+            binder.pickingMode = PickingMode.Position;
+            stage.Add(binder);
 
-            // 왼쪽 똑딱이 끈(표지 위로 넘어옴)
-            var strap = new VisualElement { pickingMode = PickingMode.Ignore };
-            strap.style.position = Position.Absolute;
-            strap.style.left = -34;
-            strap.style.top = Length.Percent(50);
-            strap.style.translate = new Translate(0, Length.Percent(-50));
-            strap.style.width = 58;
-            strap.style.height = 96;
-            strap.style.backgroundColor = LeatherD;
-            UiKit.Border(strap, 3f, UiKit.WoodD, 16f);
-            strap.style.justifyContent = Justify.Center;
-            var snap = new VisualElement { pickingMode = PickingMode.Ignore };
-            snap.style.width = snap.style.height = 24;
-            snap.style.marginLeft = 9;
-            snap.style.backgroundColor = Brass;
-            UiKit.Border(snap, 3f, BrassD, 12f);
-            strap.Add(snap);
-            binder.Add(strap);
+            // 아래로 늘어진 리본 두 개(종이 아래에서 나옴)
+            stage.Add(DiaryArt.Image("ribbon_red", 470f, 752f, 66f));
+            stage.Add(DiaryArt.Image("ribbon_green", 552f, 752f, 70f));
 
-            var pagesRow = new VisualElement();
-            pagesRow.style.flexGrow = 1;
-            pagesRow.style.flexDirection = FlexDirection.Row;
-            binder.Add(pagesRow);
-
-            var left = Page(0);
-            var spine = new VisualElement();
-            spine.style.width = 46;
-            var right = Page(1);
-            pagesRow.Add(left);
-            pagesRow.Add(spine);
-            pagesRow.Add(right);
-
-            // 표지 바느질 선 + 모서리 덧가죽(쪽 모서리 위로 덮임)
-            var deco = new VisualElement { pickingMode = PickingMode.Ignore };
-            deco.style.position = Position.Absolute;
-            deco.style.left = deco.style.top = deco.style.right = -3;
-            deco.style.bottom = -8;
-            deco.generateVisualContent += DrawCover;
-            binder.Add(deco);
-
-            // 가운데 링
-            var rings = new VisualElement { pickingMode = PickingMode.Ignore };
-            rings.style.position = Position.Absolute;
-            rings.style.top = 20;
-            rings.style.bottom = 20;
-            rings.style.width = 110;
-            rings.style.left = Length.Percent(50);
-            rings.style.translate = new Translate(Length.Percent(-50), 0);
-            rings.generateVisualContent += DrawRings;
-            binder.Add(rings);
-
-            // 인덱스 탭(표지 오른쪽 밖으로)
-            var tabCol = new VisualElement { pickingMode = PickingMode.Ignore };
-            tabCol.style.position = Position.Absolute;
-            tabCol.style.left = Length.Percent(100);
-            tabCol.style.top = 70;
+            // 인덱스 탭: 표지 오른쪽 밖으로, 왼쪽 끝은 오른쪽 종이 밑에 깔림
             for (int i = 0; i < Tabs.Length; i++)
             {
-                var (id, title, color, icon, _) = Tabs[i];
-                var tab = new VisualElement { name = "tab_" + id, tooltip = title, pickingMode = PickingMode.Position };
-                tab.style.width = 48;
-                tab.style.height = 78;
-                tab.style.marginBottom = 10;
-                tab.style.backgroundColor = color;
-                tab.style.borderTopWidth = tab.style.borderRightWidth = 3;
-                tab.style.borderBottomWidth = 5;
-                tab.style.borderLeftWidth = 0;
-                tab.style.borderTopColor = tab.style.borderRightColor = tab.style.borderBottomColor = UiKit.WoodD;
-                tab.style.borderTopRightRadius = tab.style.borderBottomRightRadius = 14;
-                tab.style.alignItems = Align.Center;
-                tab.style.justifyContent = Justify.Center;
-                tab.style.paddingLeft = 4;
-                tab.Add(HudIcons.Icon(icon, 28));
+                var (id, title, file, _) = Tabs[i];
+                var tab = DiaryArt.Image(file, TabX, TabY[i], 100f, name: "tab_" + id);
+                tab.tooltip = title;
+                tab.pickingMode = PickingMode.Position;
                 int idx = i;
                 tab.AddManipulator(new Clickable(() => ToggleTab(idx)));
                 tabEls.Add(tab);
-                tabCol.Add(tab);
+                stage.Add(tab);
             }
-            binder.Add(tabCol);
 
-            var close = UiKit.CloseButton(Close);
-            close.style.right = -18;
-            close.style.top = -18;
-            binder.Add(close);
-
+            var left = Page(0, PaperL, "paper_left");
+            var right = Page(1, PaperR, "paper_right");
+            stage.Add(left);
+            stage.Add(right);
             BuildLeftPage(left);
             BuildRightPage(right);
+
+            // 가운데 바인더 링(양쪽 종이 위)
+            stage.Add(DiaryArt.Image("binder_rings", 617f, 117f, 150f));
+
+            // 표지 황동 모서리
+            stage.Add(DiaryArt.Image("corner_tl", 12f, 80f, 70f));
+            stage.Add(DiaryArt.Image("corner_tr", 1296f, 80f, 70f));
+            stage.Add(DiaryArt.Image("corner_bl", 12f, 760f, 70f));
+            stage.Add(DiaryArt.Image("corner_br", 1296f, 760f, 70f));
+
+            // 왼쪽 똑딱이 끈
+            stage.Add(DiaryArt.Image("clasp", -6f, 418f, 150f));
+
+            // 닫기(둥근 원목 단추)
+            var close = DiaryArt.Image("close", 1262f, 70f, 54f, name: "close");
+            close.tooltip = "닫기";
+            close.pickingMode = PickingMode.Position;
+            close.AddManipulator(new Clickable(Close));
+            close.RegisterCallback<PointerEnterEvent>(_ => close.style.scale = new Scale(new Vector2(1.08f, 1.08f)));
+            close.RegisterCallback<PointerLeaveEvent>(_ => close.style.scale = new Scale(Vector2.one));
+            stage.Add(close);
         }
 
-        VisualElement Page(int index)
+        /// <summary>종이 한 장: 종이 그림이 배경, 그 위에 내용(글) → 가장자리 장식 → 붙인 것(deco) 순.</summary>
+        VisualElement Page(int index, Rect r, string file)
         {
-            var p = new VisualElement { name = index == 0 ? "pageL" : "pageR" };
-            p.style.flexGrow = 1;
-            p.style.flexBasis = 0;
-            p.style.backgroundColor = Kraft;
-            UiKit.Border(p, 2f, KraftEdge, 10f);
-            p.style.overflow = Overflow.Hidden;
-            bool spineRight = index == 0;
-            p.generateVisualContent += ctx => DrawPaper(ctx, spineRight);
+            var p = new VisualElement { name = index == 0 ? "pageL" : "pageR", pickingMode = PickingMode.Position };
+            p.style.position = Position.Absolute;
+            p.style.left = r.x;
+            p.style.top = r.y;
+            p.style.width = r.width;
+            p.style.height = r.height; // r은 종이 그림 비율(322:348, 330:348)에 맞춘 크기
+            var t = DiaryArt.Tex(file);
+            if (t != null) p.style.backgroundImage = Background.FromTexture2D(t);
 
-            var content = new VisualElement { name = "content" };
-            content.style.flexGrow = 1;
-            UiKit.Pad(content, 26f, 16f);
-            if (spineRight) content.style.paddingRight = 34; else content.style.paddingLeft = 34;
+            var content = new VisualElement { name = "content", pickingMode = PickingMode.Ignore };
+            content.style.position = Position.Absolute;
+            content.style.left = content.style.right = content.style.top = content.style.bottom = 0;
             p.Add(content);
+
+            var ornaments = new VisualElement { name = "ornaments", pickingMode = PickingMode.Ignore };
+            ornaments.style.position = Position.Absolute;
+            ornaments.style.left = ornaments.style.right = ornaments.style.top = ornaments.style.bottom = 0;
+            p.Add(ornaments);
 
             var deco = new VisualElement { name = "deco", pickingMode = PickingMode.Ignore };
             deco.style.position = Position.Absolute;
@@ -234,127 +195,62 @@ namespace AmberDays.UI
 
         void BuildLeftPage(VisualElement page)
         {
-            var left = page.Q("content");
-
-            // 클립(왼쪽 위 모서리에 끼운 것처럼)
-            var clip = new VisualElement { pickingMode = PickingMode.Ignore };
-            clip.style.position = Position.Absolute;
-            clip.style.left = 40;
-            clip.style.top = -6;
-            clip.style.width = 26;
-            clip.style.height = 62;
-            clip.style.rotate = new Rotate(6f);
-            clip.generateVisualContent += DrawClip;
-            page.Add(clip);
-
-            // 날짜: ‹  11.29  › + 요일 / 오른쪽에 원형 고무도장
-            var head = new VisualElement();
-            head.style.flexDirection = FlexDirection.Row;
-            head.style.alignItems = Align.Center;
-            head.style.marginTop = 18;
-            head.Add(UiKit.Button("‹ 어제", () => Shift(-1), fontSize: 16f));
-            var dateBox = new VisualElement();
-            dateBox.style.marginLeft = 8;
-            dateBox.style.marginRight = 8;
-            dateLabel = UiKit.Text("", 40f, UiKit.Ribbon, true);
-            dateLabel.style.unityTextOutlineColor = UiKit.WoodD;
-            dateLabel.style.unityTextOutlineWidth = 0.12f;
-            dateLabel.style.marginBottom = -6;
-            dateBox.Add(dateLabel);
-            dayLabel = UiKit.Text("", 15f, UiKit.Muted);
-            dateBox.Add(dayLabel);
-            head.Add(dateBox);
-            nextButton = UiKit.Button("내일 ›", () => Shift(1), fontSize: 16f);
-            head.Add(nextButton);
-            var grow = new VisualElement();
-            grow.style.flexGrow = 1;
-            head.Add(grow);
-            head.Add(RubberStamp());
-            left.Add(head);
-
-            stampList = Row();
-            stampList.style.flexWrap = Wrap.Wrap;
-            stampList.style.marginTop = 12;
-            left.Add(stampList);
-
-            // 글은 모눈 종이 위에 바로(칸 없이)
+            // 일기 글: 종이 가장자리 장식을 피해 안쪽에, 바탕 없이 모눈 위에 손글씨로
             text = new TextField { multiline = true, name = "diaryText" };
-            text.style.flexGrow = 1;
-            text.style.minHeight = 90;
-            text.style.marginTop = 6;
+            text.style.position = Position.Absolute;
+            text.style.left = 70;
+            text.style.right = 46;
+            text.style.top = 64;
+            text.style.bottom = 64;
             text.style.whiteSpace = WhiteSpace.Normal;
-            text.style.marginLeft = text.style.marginRight = 0;
-            text.textEdition.placeholder = "오늘은 어떤 하루였나요?";
-            text.RegisterValueChangedCallback(_ =>
-            {
-                saveAt = Time.unscaledTime + 0.4f;
-                savedLabel.text = "쓰는 중…";
-            });
-            left.Add(text);
-            UiFonts.ApplyHand(text); // 일기 글은 손글씨(Gaegu)
-            // TextField 안쪽 입력 칸을 종이처럼(투명 바탕)
+            text.style.marginLeft = text.style.marginRight = text.style.marginTop = text.style.marginBottom = 0;
+            text.RegisterValueChangedCallback(_ => saveAt = Time.unscaledTime + 0.4f);
+            page.Q("content").Add(text);
+            UiFonts.ApplyHand(text);
             text.RegisterCallback<GeometryChangedEvent>(_ => StyleInput());
-            savedLabel = UiKit.Text("", 13f, UiKit.Muted);
-            savedLabel.style.unityTextAlign = TextAnchor.MiddleRight;
-            left.Add(savedLabel);
+
+            // 가장자리 장식(종이 그림에 없는 것만): 위 단풍잎, 아래 소녀와 고양이
+            var orn = page.Q("ornaments");
+            orn.Add(DiaryArt.Image("maple_leaf", 50f, -62f, 130f, -14f));
+            orn.Add(DiaryArt.Image("chibi_cat", 96f, 452f, 250f));
+
+            // 지난 날을 보는 중이면: 왼쪽 아래 마스킹테이프 꼬리표(누르면 오늘로)
+            pastTag = new VisualElement { name = "pastTag", pickingMode = PickingMode.Position };
+            pastTag.style.position = Position.Absolute;
+            pastTag.style.right = 40;
+            pastTag.style.bottom = 26;
+            pastTag.style.backgroundColor = TapeColors[0];
+            UiKit.Pad(pastTag, 12f, 4f);
+            pastTag.style.rotate = new Rotate(-2f);
+            pastLabel = UiKit.Text("", 15f, UiKit.Cocoa);
+            pastLabel.pickingMode = PickingMode.Ignore;
+            UiFonts.ApplyHand(pastLabel, 22f);
+            pastTag.Add(pastLabel);
+            pastTag.AddManipulator(new Clickable(() => { FlushText(); cur = SaveService.TodayKey; Render(); }));
+            page.Add(pastTag);
         }
 
         void BuildRightPage(VisualElement page)
         {
-            var right = page.Q("content");
-            // 도감 같은 머리: 작은 일련번호 줄 + 큰 제목 로고, 오른쪽 위 DATE 꼬리표
-            var top = new VisualElement { pickingMode = PickingMode.Ignore };
-            top.style.flexDirection = FlexDirection.Row;
-            top.style.justifyContent = Justify.SpaceBetween;
-            top.style.alignItems = Align.FlexStart;
-            var titleBox = new VisualElement { pickingMode = PickingMode.Ignore };
-            serialLabel = UiKit.Text("", 12f, UiKit.Muted);
-            titleBox.Add(serialLabel);
-            var title = UiKit.Text("오늘의 조각들", 36f, UiKit.TagOrange, true);
-            title.style.unityTextOutlineColor = UiKit.WoodD;
-            title.style.unityTextOutlineWidth = 0.28f;
-            title.style.rotate = new Rotate(-3f);
-            title.style.marginTop = 2;
-            title.style.whiteSpace = WhiteSpace.NoWrap;
-            titleBox.Add(title);
-            top.Add(titleBox);
-
-            var tag = new VisualElement { pickingMode = PickingMode.Ignore };
-            tag.style.backgroundColor = UiKit.Paper;
-            UiKit.Border(tag, 2f, UiKit.WoodD, 4f, 3f);
-            UiKit.Pad(tag, 10f, 4f);
-            tag.style.rotate = new Rotate(4f);
-            tag.style.marginTop = 6;
-            tag.style.alignItems = Align.FlexEnd;
-            var dl = UiKit.Text("DATE", 11f, UiKit.Muted, true);
-            tag.Add(dl);
-            dateTag = UiKit.Text("", 16f, UiKit.Cocoa, true);
-            tag.Add(dateTag);
-            top.Add(tag);
-            right.Add(top);
+            // 종이 그림의 점선 상자 안내(아무것도 안 붙였을 때만 글을 보임)
             emptyHint = new VisualElement { pickingMode = PickingMode.Ignore };
-            emptyHint.style.flexGrow = 1;
-            emptyHint.style.alignItems = Align.Center;
-            emptyHint.style.justifyContent = Justify.Center;
-            var eh = UiKit.Text("오른쪽 탭에서 스티커 · 사진 · 그림을 골라\n이 공책 어디에든 끌어다 붙여 보세요", 17f, UiKit.Muted);
+            emptyHint.style.position = Position.Absolute;
+            emptyHint.style.left = 90;
+            emptyHint.style.width = 438;
+            emptyHint.style.top = 398;
+            var eh = UiKit.Text("오른쪽 탭에서 스티커 · 사진 · 그림을 골라\n이 공책 어디에든 끌어다 붙여 보세요", 19f, new Color32(0x7a, 0x55, 0x3c, 0xff));
             eh.style.unityTextAlign = TextAnchor.MiddleCenter;
-            eh.style.opacity = 0.8f;
             emptyHint.Add(eh);
-            right.Add(emptyHint);
-            var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
-            spacer.style.flexGrow = 1;
-            right.Add(spacer);
-            var hint = UiKit.Text("끌어서 옮기기 · 휠 돌리기 · Shift+휠 크기 · 우클릭이나 밖으로 끌면 떼기", 13f, UiKit.Muted);
-            hint.style.unityTextAlign = TextAnchor.MiddleRight;
-            right.Add(hint);
-        }
+            page.Q("content").Add(emptyHint);
 
-        static VisualElement Row()
-        {
-            var r = new VisualElement();
-            r.style.flexDirection = FlexDirection.Row;
-            r.style.alignItems = Align.Center;
-            return r;
+            // 가장자리 장식: 위 레이스·책갈피 리본, 아래 열매 가지·레이스 받침·단풍잎·마스킹테이프
+            var orn = page.Q("ornaments");
+            orn.Add(DiaryArt.Image("lace_strip", 404f, -34f, 128f, 8f));
+            orn.Add(DiaryArt.Image("ribbon_flag", 486f, -44f, 70f));
+            orn.Add(DiaryArt.Image("berry_branch", 54f, 548f, 124f));
+            orn.Add(DiaryArt.Image("lace_corner", 352f, 420f, 262f));
+            orn.Add(DiaryArt.Image("maple_leaf", 428f, 486f, 152f, 12f));
+            orn.Add(DiaryArt.Image("masking_tape", 500f, 436f, 72f, 8f)); // 인덱스 탭과 겹치지 않게 종이 안쪽
         }
 
         void StyleInput()
@@ -372,98 +268,63 @@ namespace AmberDays.UI
             UiKit.Pad(input, 2f, 4f);
         }
 
-        /// <summary>원형 고무도장 "AMBER DAYS".</summary>
-        static VisualElement RubberStamp()
+        // ------------------------------------------------------------ 서랍(스티커 패널)
+
+        // 패널 그림(184×327) 비율 그대로 가로 306 → 세로 544: 스티커 14개가 3열 5줄로 스크롤 없이 들어감
+        const float PanelX = 1404f, PanelY = 128f, PanelW = 306f;
+
+        void BuildDrawer()
         {
-            var s = new VisualElement { pickingMode = PickingMode.Ignore };
-            s.style.width = s.style.height = 76;
-            s.style.alignItems = Align.Center;
-            s.style.justifyContent = Justify.Center;
-            s.style.rotate = new Rotate(-14f);
-            s.style.opacity = 0.78f;
-            s.generateVisualContent += ctx =>
-            {
-                var p = ctx.painter2D;
-                var r = ctx.visualElement.layout;
-                var c = new Vector2(r.width / 2f, r.height / 2f);
-                p.strokeColor = UiKit.Ribbon;
-                p.lineWidth = 3f;
-                p.BeginPath(); p.Arc(c, r.width / 2f - 3f, 0, 360); p.Stroke();
-                p.lineWidth = 1.4f;
-                p.BeginPath(); p.Arc(c, r.width / 2f - 9f, 0, 360); p.Stroke();
-                // 별 두 개
-                p.fillColor = UiKit.Ribbon;
-                foreach (var sx in new[] { -1f, 1f })
-                {
-                    var sc = c + new Vector2(sx * (r.width / 2f - 16f), 0f);
-                    p.BeginPath();
-                    for (int i = 0; i < 10; i++)
-                    {
-                        float a = (-90f + i * 36f) * Mathf.Deg2Rad, rr = i % 2 == 0 ? 4f : 1.8f;
-                        var v = sc + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rr;
-                        if (i == 0) p.MoveTo(v); else p.LineTo(v);
-                    }
-                    p.ClosePath();
-                    p.Fill();
-                }
-            };
-            var t = UiKit.Text("AMBER\nDAYS", 12f, UiKit.Ribbon, true);
-            t.pickingMode = PickingMode.Ignore;
-            t.style.unityTextAlign = TextAnchor.MiddleCenter;
-            s.Add(t);
-            return s;
-        }
-
-
-        // ------------------------------------------------------------ 서랍
-
-        void BuildDrawer(VisualElement row)
-        {
-            drawer = new VisualElement { name = "drawer", pickingMode = PickingMode.Position };
-            drawer.style.width = 256;
-            drawer.style.height = 600;
-            drawer.style.marginLeft = 62;
-            drawer.style.backgroundColor = UiKit.Paper;
-            UiKit.Border(drawer, 3f, UiKit.WoodD, 18f, 6f);
-            drawer.style.overflow = Overflow.Hidden;
+            drawer = DiaryArt.Image("sticker_panel", PanelX, PanelY, PanelW, name: "drawer");
+            drawer.pickingMode = PickingMode.Position;
             drawer.style.display = DisplayStyle.None;
-            row.Add(drawer);
+            stage.Add(drawer);
 
-            drawerHead = new VisualElement();
-            drawerHead.style.flexDirection = FlexDirection.Row;
-            drawerHead.style.alignItems = Align.Center;
-            drawerHead.style.height = 50;
-            drawerHead.style.paddingLeft = 14;
-            drawerHead.style.borderBottomWidth = 3;
-            drawerHead.style.borderBottomColor = UiKit.WoodD;
-            drawer.Add(drawerHead);
-            drawerIcon = new VisualElement();
-            drawerHead.Add(drawerIcon);
-            drawerTitle = UiKit.Text("", 20f, Color.white);
-            drawerTitle.style.marginLeft = 8;
+            // 머리 글씨(패널 그림의 별 옆)
+            drawerTitle = UiKit.Text("", 24f, Color.white);
+            drawerTitle.pickingMode = PickingMode.Ignore;
+            drawerTitle.style.position = Position.Absolute;
+            drawerTitle.style.left = 76;
+            drawerTitle.style.top = 15;
             drawerTitle.style.unityTextOutlineColor = UiKit.WoodD;
-            drawerTitle.style.unityTextOutlineWidth = 0.15f;
-            drawerHead.Add(drawerTitle);
+            drawerTitle.style.unityTextOutlineWidth = 0.18f;
+            drawer.Add(drawerTitle);
+
+            var x = DiaryArt.Image("close", PanelW - 50f, 12f, 34f, name: "drawerClose");
+            x.tooltip = "닫기";
+            x.pickingMode = PickingMode.Position;
+            x.AddManipulator(new Clickable(() => { if (openTab >= 0) ToggleTab(openTab); }));
+            drawer.Add(x);
 
             drawerBody = new ScrollView(ScrollViewMode.Vertical) { name = "drawerBody" };
-            drawerBody.style.flexGrow = 1;
+            drawerBody.style.position = Position.Absolute;
+            drawerBody.style.left = 18;
+            drawerBody.style.right = 18;
+            drawerBody.style.top = 118;
+            drawerBody.style.bottom = 62;
             drawerBody.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            drawerBody.verticalScrollerVisibility = ScrollerVisibility.Auto; // 넘칠 때만(사진·지난 기록이 많을 때)
             var cc = drawerBody.contentContainer;
             cc.style.flexDirection = FlexDirection.Row;
             cc.style.flexWrap = Wrap.Wrap;
-            UiKit.Pad(cc, 8f, 10f);
+            cc.style.justifyContent = Justify.FlexStart; // 레퍼런스처럼 마지막 줄도 왼쪽부터
+            cc.style.paddingLeft = 9; // 칸 3개(84×3)를 패널 가운데에
             drawer.Add(drawerBody);
 
-            drawerHint = UiKit.Text("", 13f, UiKit.Muted);
+            drawerHint = UiKit.Text("", 15f, UiKit.Muted);
+            drawerHint.pickingMode = PickingMode.Ignore;
+            drawerHint.style.position = Position.Absolute;
+            drawerHint.style.left = drawerHint.style.right = 0;
+            drawerHint.style.bottom = 30;
             drawerHint.style.unityTextAlign = TextAnchor.MiddleCenter;
-            UiKit.Pad(drawerHint, 8f, 8f);
             drawer.Add(drawerHint);
         }
 
         void ToggleTab(int i)
         {
             openTab = openTab == i ? -1 : i;
-            for (int k = 0; k < tabEls.Count; k++) tabEls[k].style.width = k == openTab ? 62 : 48;
+            // 고른 탭은 바깥으로 살짝 빠져나옴
+            for (int k = 0; k < tabEls.Count; k++) tabEls[k].style.left = TabX + (k == openTab ? 9f : 0f);
             drawer.style.display = openTab >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (openTab >= 0) FillDrawer();
         }
@@ -471,10 +332,7 @@ namespace AmberDays.UI
         void FillDrawer()
         {
             if (openTab < 0) return;
-            var (id, title, color, icon, hint) = Tabs[openTab];
-            drawerHead.style.backgroundColor = color;
-            drawerIcon.Clear();
-            drawerIcon.Add(HudIcons.Icon(icon, 26));
+            var (id, title, _, hint) = Tabs[openTab];
             drawerTitle.text = title;
             drawerHint.text = hint;
             drawerBody.Clear();
@@ -483,12 +341,11 @@ namespace AmberDays.UI
             switch (id)
             {
                 case "sticker":
-                    foreach (var (sid, name, _) in DiaryStickers.All)
+                    foreach (var (sid, name, _) in DiaryArt.Stickers)
                     {
-                        var cell = Cell(72, 72, name);
-                        var st = DiaryStickers.Make(sid);
+                        var cell = Cell(84, 72, name);
+                        var st = DiaryArt.Sticker(sid, 64f);
                         st.pickingMode = PickingMode.Ignore;
-                        st.style.width = st.style.height = 62;
                         cell.Add(st);
                         HookThumb(cell, () => new SaveService.DiaryItem { kind = "sticker", id = sid, rot = Rand(-12f, 12f) });
                         drawerBody.Add(cell);
@@ -500,7 +357,7 @@ namespace AmberDays.UI
                     var files = SaveService.ListPngs(photo ? SaveService.PhotosDir : SaveService.PaintingsDir);
                     if (files.Count == 0)
                     {
-                        var none = UiKit.Text(photo ? "아직 사진이 없어요.\n오른쪽 위 카메라 아이콘이나\nP 키로 찍어 보세요." : "아직 모은 그림이 없어요.\n이젤에서 그림을 그리고\n'이젤에 걸기'를 누르면 여기 모여요.", 15f, UiKit.Muted);
+                        var none = UiKit.Text(photo ? "아직 사진이 없어요.\n오른쪽 위 카메라 아이콘이나\nP 키로 찍어 보세요." : "아직 모은 그림이 없어요.\n이젤에서 그림을 그리고\n'이젤에 걸기'를 누르면\n여기 모여요.", 15f, UiKit.Muted);
                         none.style.unityTextAlign = TextAnchor.MiddleCenter;
                         none.style.width = 220;
                         none.style.marginTop = 30;
@@ -526,6 +383,7 @@ namespace AmberDays.UI
                     var past = all.Where(kv => kv.Key != cur && kv.Value != null &&
                                                (!string.IsNullOrEmpty(kv.Value.text) || !string.IsNullOrEmpty(kv.Value.mood) || (kv.Value.items?.Count ?? 0) > 0))
                         .Select(kv => kv.Key).OrderByDescending(k => k, StringComparer.Ordinal).Take(40).ToList();
+                    if (cur != SaveService.TodayKey) past.Insert(0, SaveService.TodayKey);
                     if (past.Count == 0)
                     {
                         var none = UiKit.Text("아직 지난 기록이 없어요.", 15f, UiKit.Muted);
@@ -537,8 +395,9 @@ namespace AmberDays.UI
                     foreach (var k in past)
                     {
                         var key = k;
-                        var b = UiKit.Button(Format(k), () => { FlushText(); cur = key; Render(); }, fontSize: 15f);
-                        b.style.width = 220;
+                        var label = key == SaveService.TodayKey ? "오늘로" : Format(k);
+                        var b = UiKit.Button(label, () => { FlushText(); cur = key; Render(); }, fontSize: 15f);
+                        b.style.width = 200;
                         drawerBody.Add(b);
                     }
                     break;
@@ -612,7 +471,7 @@ namespace AmberDays.UI
                     el.style.width = 176;
                     el.style.height = 144;
                     el.style.backgroundColor = (Color)new Color32(0xfb, 0xf4, 0xea, 0xff);
-                    UiKit.Border(el, 2f, KraftEdge, 4f, 4f);
+                    UiKit.Border(el, 2f, UiKit.KraftEdge, 4f, 4f);
                     UiKit.Pad(el, 8f, 8f);
                     var img = new VisualElement { pickingMode = PickingMode.Ignore };
                     img.style.flexGrow = 1;
@@ -630,8 +489,8 @@ namespace AmberDays.UI
                     break;
                 }
                 default:
-                    el = DiaryStickers.Make(item.id);
-                    el.style.width = el.style.height = 80;
+                    // PNG 스티커(흰 테두리·손그림 질감 그대로, 비율 유지). 예전 벡터 스티커 id는 벡터로
+                    el = DiaryArt.Sticker(item.id, 96f);
                     break;
             }
             el.name = "item";
@@ -818,7 +677,6 @@ namespace AmberDays.UI
         public void Open()
         {
             cur = SaveService.TodayKey;
-            savedLabel.text = "";
             Render();
             overlay.style.display = DisplayStyle.Flex;
             open = true;
@@ -846,11 +704,7 @@ namespace AmberDays.UI
         void Update()
         {
             if (!open) return;
-            if (saveAt > 0f && Time.unscaledTime >= saveAt)
-            {
-                FlushText();
-                savedLabel.text = "저장했어요";
-            }
+            if (saveAt > 0f && Time.unscaledTime >= saveAt) FlushText();
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();
         }
@@ -872,16 +726,6 @@ namespace AmberDays.UI
             SaveService.SaveDiary(all);
         }
 
-        void Shift(int days)
-        {
-            FlushText();
-            var d = Parse(cur).AddDays(days);
-            var key = d.ToString("yyyy-MM-dd");
-            if (string.CompareOrdinal(key, SaveService.TodayKey) > 0) return;
-            cur = key;
-            Render();
-        }
-
         static DateTime Parse(string key) =>
             DateTime.TryParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : DateTime.Now.Date;
 
@@ -897,37 +741,10 @@ namespace AmberDays.UI
             var all = SaveService.LoadDiary();
             all.TryGetValue(cur, out var en);
             en ??= new SaveService.DiaryEntry();
-            var today = SaveService.TodayKey;
-            var d = Parse(cur);
-            dateLabel.text = $"{d.Month}.{d.Day:00}";
-            dayLabel.text = $"{"일월화수목금토"[(int)d.DayOfWeek]}요일" + (cur == today ? " · 오늘" : "");
-            dateTag.text = d.ToString("yyyy'/'MM'/'dd", CultureInfo.InvariantCulture);
-            serialLabel.text = $"AMBER DAYS · No.{d.DayOfYear:000}";
-            UiKit.SetEnabled(nextButton, string.CompareOrdinal(cur, today) < 0);
-
-            stampList.Clear();
-            var ev = en.ev ?? new Dictionary<string, int>();
-            var shown = Stamps.Where(s => ev.TryGetValue(s.key, out var n) && n > 0).ToList();
-            if (shown.Count == 0)
-                stampList.Add(UiKit.Text("아직 기록된 일이 없어요. 집 안을 돌아다녀 보세요.", 14f, UiKit.Muted));
-            float[] tilt = { -2f, 1.5f, -1f, 2f };
-            for (int i = 0; i < shown.Count; i++)
-            {
-                var (key, msg) = shown[i];
-                int n = ev[key];
-                // 마스킹테이프 조각처럼
-                var tag = new VisualElement();
-                tag.style.backgroundColor = TapeColors[i % TapeColors.Length];
-                UiKit.Radius(tag, 2f);
-                UiKit.Pad(tag, 10f, 3f);
-                tag.style.marginRight = 6;
-                tag.style.marginBottom = 6;
-                tag.style.rotate = new Rotate(tilt[i % 4]);
-                var note = UiKit.Text(msg + (n > 1 ? $" ×{n}" : ""), 14f, UiKit.Cocoa);
-                UiFonts.ApplyHand(note, 21f); // 테이프에 손으로 적은 메모처럼
-                tag.Add(note);
-                stampList.Add(tag);
-            }
+            // 날짜 머리·활동 기록은 화면에서 뺌(기록 데이터 ev는 그대로 저장됨). 지난 날을 볼 때만 꼬리표
+            bool past = cur != SaveService.TodayKey;
+            pastTag.style.display = past ? DisplayStyle.Flex : DisplayStyle.None;
+            if (past) pastLabel.text = $"{Format(cur)} · 오늘로";
 
             text.SetValueWithoutNotify(en.text ?? "");
 
@@ -936,142 +753,7 @@ namespace AmberDays.UI
             if (openTab >= 0 && Tabs[openTab].id == "past") FillDrawer();
         }
 
-        // ------------------------------------------------------------ 그리기(표지·종이·링·클립)
-
-        static void DrawCover(MeshGenerationContext ctx)
-        {
-            var p = ctx.painter2D;
-            var r = ctx.visualElement.layout;
-            float w = r.width, h = r.height;
-            p.lineCap = LineCap.Round;
-            p.lineJoin = LineJoin.Round;
-
-            // 모서리 덧가죽
-            for (int c = 0; c < 4; c++)
-            {
-                bool rx = c == 1 || c == 2, by = c >= 2;
-                Vector2 Q(float x, float y) => new Vector2(rx ? w - x : x, by ? h - y : y);
-                p.BeginPath();
-                p.MoveTo(Q(3, 84));
-                p.LineTo(Q(3, 26));
-                p.ArcTo(Q(3, 3), Q(26, 3), 23);
-                p.LineTo(Q(84, 3));
-                p.ClosePath();
-                p.fillColor = LeatherD;
-                p.Fill();
-                p.strokeColor = UiKit.WoodD;
-                p.lineWidth = 2.5f;
-                p.Stroke();
-                // 덧가죽 바느질
-                p.strokeColor = Thread;
-                p.lineWidth = 1.6f;
-                var a = Q(12, 66);
-                var b = Q(66, 12);
-                int n = 8;
-                for (int i = 0; i < n; i++)
-                {
-                    p.BeginPath();
-                    p.MoveTo(Vector2.Lerp(a, b, i / (float)n));
-                    p.LineTo(Vector2.Lerp(a, b, (i + 0.55f) / n));
-                    p.Stroke();
-                }
-            }
-
-            // 표지 가장자리 바느질(모서리 덧가죽 사이)
-            p.strokeColor = Thread;
-            p.lineWidth = 1.6f;
-            const float inset = 10f, dash = 7f, gap = 6f;
-            void Dashes(Vector2 a, Vector2 b)
-            {
-                float len = Vector2.Distance(a, b);
-                var dir = (b - a) / Mathf.Max(1f, len);
-                for (float t = 0; t + dash <= len; t += dash + gap)
-                {
-                    p.BeginPath();
-                    p.MoveTo(a + dir * t);
-                    p.LineTo(a + dir * (t + dash));
-                    p.Stroke();
-                }
-            }
-            Dashes(new Vector2(92, inset), new Vector2(w - 92, inset));
-            Dashes(new Vector2(92, h - inset - 5), new Vector2(w - 92, h - inset - 5));
-            Dashes(new Vector2(inset, 92), new Vector2(inset, h - 92));
-            Dashes(new Vector2(w - inset, 92), new Vector2(w - inset, h - 92));
-        }
-
-        static void DrawPaper(MeshGenerationContext ctx, bool spineRight)
-        {
-            var p = ctx.painter2D;
-            var r = ctx.visualElement.contentRect;
-            float w = r.width, h = r.height;
-            // 모눈
-            p.strokeColor = Grid;
-            p.lineWidth = 1f;
-            const float step = 22f;
-            for (float x = step; x < w; x += step)
-            {
-                p.BeginPath(); p.MoveTo(new Vector2(x, 0)); p.LineTo(new Vector2(x, h)); p.Stroke();
-            }
-            for (float y = step; y < h; y += step)
-            {
-                p.BeginPath(); p.MoveTo(new Vector2(0, y)); p.LineTo(new Vector2(w, y)); p.Stroke();
-            }
-            // 링 쪽 그늘
-            for (int i = 0; i < 6; i++)
-            {
-                float x0 = spineRight ? w - (i + 1) * 5f : i * 5f;
-                p.fillColor = new Color(0.36f, 0.22f, 0.12f, 0.07f * (6 - i) / 6f);
-                p.BeginPath();
-                p.MoveTo(new Vector2(x0, 0)); p.LineTo(new Vector2(x0 + 5f, 0)); p.LineTo(new Vector2(x0 + 5f, h)); p.LineTo(new Vector2(x0, h));
-                p.ClosePath();
-                p.Fill();
-            }
-        }
-
-        static void DrawRings(MeshGenerationContext ctx)
-        {
-            var p = ctx.painter2D;
-            var r = ctx.visualElement.layout;
-            float cx = r.width / 2f, h = r.height;
-            const int n = 6;
-            p.lineCap = LineCap.Round;
-            for (int i = 0; i < n; i++)
-            {
-                float y = h * (i + 0.5f) / n;
-                // 구멍
-                p.fillColor = new Color(0.24f, 0.15f, 0.09f, 0.75f);
-                foreach (var hx in new[] { cx - 36f, cx + 36f })
-                {
-                    p.BeginPath();
-                    p.Arc(new Vector2(hx, y + 2f), 5f, 0, 360);
-                    p.Fill();
-                }
-                // 링(위에서 본 납작한 고리)
-                void Oval(float rx, float ry)
-                {
-                    const float k = 0.5523f;
-                    p.BeginPath();
-                    p.MoveTo(new Vector2(cx + rx, y));
-                    p.BezierCurveTo(new Vector2(cx + rx, y + k * ry), new Vector2(cx + k * rx, y + ry), new Vector2(cx, y + ry));
-                    p.BezierCurveTo(new Vector2(cx - k * rx, y + ry), new Vector2(cx - rx, y + k * ry), new Vector2(cx - rx, y));
-                    p.BezierCurveTo(new Vector2(cx - rx, y - k * ry), new Vector2(cx - k * rx, y - ry), new Vector2(cx, y - ry));
-                    p.BezierCurveTo(new Vector2(cx + k * rx, y - ry), new Vector2(cx + rx, y - k * ry), new Vector2(cx + rx, y));
-                    p.ClosePath();
-                }
-                Oval(38f, 11f);
-                p.strokeColor = BrassD;
-                p.lineWidth = 8f;
-                p.Stroke();
-                p.strokeColor = Brass;
-                p.lineWidth = 5f;
-                p.Stroke();
-                p.BeginPath();
-                p.Arc(new Vector2(cx, y + 2f), 30f, 205f, 335f);
-                p.strokeColor = BrassL;
-                p.lineWidth = 1.6f;
-                p.Stroke();
-            }
-        }
+        // ------------------------------------------------------------ 그리기(클립)
 
         /// <summary>종이 클립(요소 너비 22 기준, 높이 52). 물고기 도감 카드에서도 씀.</summary>
         public static void DrawClip(MeshGenerationContext ctx)

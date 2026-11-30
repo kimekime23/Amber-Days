@@ -234,7 +234,7 @@ namespace AmberDays.Interaction
                 case State.Show:
                     fishGo.position = rodTip.position + Vector3.down * 0.47f;
                     fishGo.rotation = Quaternion.Euler(0f, castYaw + 90f, 90f + Mathf.Sin(t * 10f) * 12f);
-                    SetPrompt(new Prompt("좋아요!"));
+                    SetPrompt(null); // 결과 팝업의 E 단추로 닫음
                     if (t > 0.4f && (press || t > 6f)) Finish();
                     break;
 
@@ -572,16 +572,12 @@ namespace AmberDays.Interaction
             Text($"{LastSizeCm:0} cm", 22f, NewUi.Ink, 222f * k, 98f * k);
             Text(isNew ? "" : isBest ? $"이전 최고 {prevMax:0} cm" : $"내 최고 {Mathf.Max(prevMax, LastSizeCm):0} cm", 14f, NewUi.InkMuted, 222f * k, 128f * k);
             Text(LastFish.note, 15f, NewUi.InkMuted, 36f * k, 156f * k, 300f * k);
-            var hint = Text("E 놓아주기", 13f, NewUi.InkMuted, 0f, 158f * k);
-            hint.style.left = StyleKeyword.Auto;
-            hint.style.right = 30f * k;
-
             if (isNew || isBest)
             {
                 var tag = new VisualElement { pickingMode = PickingMode.Ignore };
                 tag.style.position = Position.Absolute;
                 tag.style.right = 22f * k;
-                tag.style.top = 92f * k; // 닫기 단추 아래
+                tag.style.top = 60f * k;
                 tag.style.rotate = new Rotate(6f);
                 tag.style.justifyContent = Justify.Center;
                 NewUi.SetSliced(tag, "pill_confirm_selected", 34f);
@@ -596,15 +592,22 @@ namespace AmberDays.Interaction
                 c.Add(tag);
             }
 
-            var close = NewUi.Image("icon_close", 36f);
-            close.name = "fishCardClose";
-            close.tooltip = "닫기";
-            close.pickingMode = PickingMode.Position;
-            close.style.position = Position.Absolute;
-            close.style.right = 6f * k;
-            close.style.top = 34f * k;
-            close.AddManipulator(new Clickable(Finish));
-            c.Add(close);
+            // 닫기: E 키 단추 하나(누르거나 E)
+            var key = NewUi.Image("icon_blank", 40f);
+            key.name = "fishCardKey";
+            key.pickingMode = PickingMode.Position;
+            key.style.position = Position.Absolute;
+            key.style.right = 28f * k;
+            key.style.top = 140f * k;
+            key.style.alignItems = Align.Center;
+            key.style.justifyContent = Justify.Center;
+            var e = new Label("E") { pickingMode = PickingMode.Ignore };
+            e.style.fontSize = 18;
+            e.style.color = NewUi.Ink;
+            e.style.marginBottom = 3;
+            key.Add(e);
+            key.AddManipulator(new Clickable(Finish));
+            c.Add(key);
             return c;
         }
 

@@ -251,13 +251,8 @@ namespace AmberDays.UI
             v.promptText.style.color = p.disabled ? Muted : Cocoa;
         }
 
-        public static void Toast(string msg, float seconds = 2.2f)
-        {
-            var v = instance;
-            if (v == null) return;
-            v.toast.text = msg;
-            v.toastUntil = Time.time + seconds;
-        }
+        /// <summary>토스트 알림은 쓰지 않음(사용자 요청). 호출부는 그대로 두고 아무것도 띄우지 않음.</summary>
+        public static void Toast(string msg, float seconds = 2.2f) { }
 
         /// <summary>
         /// 낚시 바: zone(시작·너비, 0~1) 초록칸(플레이어가 옮김), fish(0~1) 헤엄치는 물고기, progress(0~1) 잡기 게이지, fishLeft 물고기가 왼쪽으로 가는 중.

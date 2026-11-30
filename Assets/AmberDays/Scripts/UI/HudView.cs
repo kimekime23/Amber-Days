@@ -370,7 +370,7 @@ namespace AmberDays.UI
             if (markerTarget != null && cam != null && marker.panel != null)
             {
                 var wp = markerTarget.MarkerPosition + Vector3.up * Mathf.Sin(Time.time * 4f) * 0.05f;
-                var pp = RuntimePanelUtils.CameraTransformWorldToPanel(marker.panel, wp, cam);
+                var pp = WorldToPanel(cam, wp);
                 marker.style.left = pp.x - 13f;
                 marker.style.top = pp.y - 17f;
                 marker.style.display = DisplayStyle.Flex;
@@ -381,7 +381,7 @@ namespace AmberDays.UI
             if (alertWorld.HasValue && cam != null && alert.panel != null)
             {
                 alertT += dt;
-                var pp = RuntimePanelUtils.CameraTransformWorldToPanel(alert.panel, alertWorld.Value + Vector3.up * 0.5f, cam);
+                var pp = WorldToPanel(cam, alertWorld.Value + Vector3.up * 0.5f);
                 alert.style.left = pp.x - 29f;
                 alert.style.top = pp.y - 70f;
                 float pop = alertT < 0.18f ? Mathf.Lerp(0.3f, 1.25f, alertT / 0.18f) : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((alertT - 0.18f) / 0.12f));
@@ -390,6 +390,18 @@ namespace AmberDays.UI
                 alert.style.display = DisplayStyle.Flex;
             }
             else if (alert != null) alert.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>
+        /// 월드 위치 → HUD 패널 좌표. 카메라 픽셀 크기 대신 뷰포트 비율(0~1) × 패널 크기로 계산해서,
+        /// 카메라 해상도와 UI 화면 크기가 달라도(Game 창 배율·WebGL 캔버스 크기·캡처) 대상 바로 위에 붙음.
+        /// </summary>
+        Vector2 WorldToPanel(Camera cam, Vector3 world)
+        {
+            var root = GetComponent<UIDocument>().rootVisualElement;
+            var vp = cam.WorldToViewportPoint(world);
+            var r = root.layout;
+            return new Vector2(vp.x * r.width, (1f - vp.y) * r.height);
         }
 
         /// <summary>토스트 바탕: 반투명 주황빛 마스킹테이프, 양 끝은 지그재그로 찢긴 모양 + 옅은 결 무늬.</summary>

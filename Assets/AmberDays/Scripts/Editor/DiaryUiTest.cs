@@ -285,6 +285,15 @@ namespace AmberDays.EditorTools
                         var zb = root.Q("reelZone").worldBound;
                         float dl = Mathf.Abs(zb.xMin - (tb.xMin + zs * tb.width)), dw = Mathf.Abs(zb.width - zw * tb.width);
                         Record(dl < 1.5f && dw < 1.5f, $"낚시 바 초록 구간 = 판정 구간 (시작 {zs:0.000}·너비 {zw:0.000}, 화면 오차 {dl:0.0}px·{dw:0.0}px)");
+
+                        // 입질 "!"가 찌 바로 위에 있는지(화면 비율로 찌 위치를 구해 가로 차이·위쪽인지 확인)
+                        var bob = (Vector3)typeof(AmberDays.Interaction.FishingSpot).GetField("bobberRest", F).GetValue(spot);
+                        var vp = Camera.main.WorldToViewportPoint(bob);
+                        var rl = root.layout;
+                        var bobPanel = new Vector2(vp.x * rl.width, (1f - vp.y) * rl.height);
+                        var ab = root.Q("biteAlert").worldBound;
+                        float dx = Mathf.Abs(ab.center.x - bobPanel.x);
+                        Record(dx < 20f && ab.center.y < bobPanel.y, $"입질 \"!\"가 찌 위에 뜸 (찌 {bobPanel.x:0},{bobPanel.y:0} / ! {ab.center.x:0},{ab.center.y:0}, 가로 차이 {dx:0}px)");
                     }
                     spot.simulatePress = true;
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Show && Time.time - tw < 20f) yield return null;

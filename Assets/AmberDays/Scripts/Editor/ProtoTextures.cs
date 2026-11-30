@@ -23,7 +23,6 @@ namespace AmberDays.EditorTools
         public static Texture2D RoundRug => Get("Proto_RoundRug", 256, 256, false, DrawRound);
         public static Texture2D Tile => Get("Proto_Tile", 128, 128, true, DrawTile);
 
-        [MenuItem("Amber Days/Textures/Regenerate", priority = 120)]
         public static void Regenerate()
         {
             foreach (var n in new[] { "Proto_Wallpaper", "Proto_FloorPlanks", "Proto_Rug", "Proto_RoundRug", "Proto_Tile" })

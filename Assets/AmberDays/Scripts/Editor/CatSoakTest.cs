@@ -20,11 +20,8 @@ namespace AmberDays.EditorTools
         const float GameSeconds = 120f;
         const float Speed = 4f;
 
-        [MenuItem("Amber Days/Dev/Run Cat Soak 2min (Play)", priority = 401)]
-        static void RunMenu() => new GameObject("[CatSoak]").AddComponent<Runner>();
-
-        [MenuItem("Amber Days/Dev/Run Cat Soak 2min (Play)", true)]
-        static bool RunValidate() => Application.isPlaying;
+        /// <summary>디버그 창 "점검"에서 실행(Play 중).</summary>
+        public static void RunMenu() => new GameObject("[CatSoak]").AddComponent<Runner>();
 
         class Runner : MonoBehaviour
         {

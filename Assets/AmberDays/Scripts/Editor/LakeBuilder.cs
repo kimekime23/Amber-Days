@@ -42,7 +42,6 @@ namespace AmberDays.EditorTools
             Rect.MinMaxRect(-10.8f, -1.7f, -6.5f, -0.3f), // 오두막 가는 오솔길
         };
 
-        [MenuItem("Amber Days/Build Lake", priority = 1)]
         public static void BuildMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

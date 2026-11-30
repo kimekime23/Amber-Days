@@ -26,7 +26,6 @@ namespace AmberDays.EditorTools
         const string PrefabDir = "Assets/AmberDays/Prefabs/Characters";
         const string PrefabPath = PrefabDir + "/AmberGirl_Player.prefab";
 
-        [MenuItem("Amber Days/Character/Build Player Character", priority = 200)]
         public static void Build()
         {
             ReimportAll();
@@ -374,7 +373,6 @@ namespace AmberDays.EditorTools
         }
 
         // ------------------------------------------------------------------ validation report
-        [MenuItem("Amber Days/Character/Validate Player Character", priority = 201)]
         public static void WriteReport()
         {
             var sb = new StringBuilder();

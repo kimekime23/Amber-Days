@@ -41,7 +41,8 @@
 - 물고기 도감은 낚시 맵에서만.
 
 ## 확인 방법
-- 메뉴 `Amber Days/Dev/Run Diary UI Test (Play)` 또는 배치:
+- 개발 기능은 전부 **디버그 창**(상단 메뉴 `Amber Days/디버그 창` 하나)에 버튼으로 모음. 사용자가 상단 메뉴가 늘어나는 걸 싫어함 → 새 기능도 `[MenuItem]` 대신 `AmberDaysDebugWindow`에 버튼으로 추가.
+- 디버그 창 "점검 → 다이어리 UI"(Play 중) 또는 배치:
   ```
   Unity.exe -batchmode -projectPath <프로젝트> -executeMethod AmberDays.EditorTools.DiaryUiTest.RunBatch -shotDir <폴더> -logFile <폴더>\log.txt
   ```

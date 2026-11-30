@@ -137,7 +137,6 @@ namespace AmberDays.EditorTools
             return b;
         }
 
-        [MenuItem("Amber Days/FBX/Reimport Models", priority = 100)]
         public static void ReimportModels()
         {
             var guids = AssetDatabase.FindAssets("t:Model", new[] { ModelsRoot.TrimEnd('/') });
@@ -152,7 +151,6 @@ namespace AmberDays.EditorTools
         }
 
         /// <summary>임포트된 크기를 FBX_LIST/CSV 값과 비교해 로그로 남김(크기·축 확인용).</summary>
-        [MenuItem("Amber Days/FBX/Log Model Sizes", priority = 101)]
         public static void LogModelSizes()
         {
             var sb = new StringBuilder("[AmberDays] FBX 크기 점검 (가로X × 깊이Z × 높이Y, m)\n");

@@ -25,7 +25,6 @@ namespace AmberDays.EditorTools
         public const string ReportPath = "Assets/AmberDays/fbx_swap_report.md";
         const float SizeTolerance = 0.40f;
 
-        [MenuItem("Amber Days/Swap Furniture To FBX", priority = 10)]
         public static void SwapMenu()
         {
             if (!SceneLayoutImporter.EnsureCottageOpen()) return;
@@ -35,7 +34,6 @@ namespace AmberDays.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        [MenuItem("Amber Days/Revert Furniture To Placeholders", priority = 11)]
         public static void RevertMenu()
         {
             if (!SceneLayoutImporter.EnsureCottageOpen()) return;

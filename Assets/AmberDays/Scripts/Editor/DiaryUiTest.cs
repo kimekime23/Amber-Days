@@ -40,11 +40,8 @@ namespace AmberDays.EditorTools
             };
         }
 
-        [MenuItem("Amber Days/Dev/Run Diary UI Test (Play)", priority = 402)]
-        static void RunMenu() => new GameObject("[DiaryUiTest]").AddComponent<Runner>();
-
-        [MenuItem("Amber Days/Dev/Run Diary UI Test (Play)", true)]
-        static bool RunValidate() => Application.isPlaying;
+        /// <summary>디버그 창 "점검"에서 실행(Play 중).</summary>
+        public static void RunMenu() => new GameObject("[DiaryUiTest]").AddComponent<Runner>();
 
         public static void RunBatch()
         {

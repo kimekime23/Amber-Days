@@ -25,7 +25,6 @@ namespace AmberDays.EditorTools
         public const string MaterialDir = "Assets/AmberDays/Art/Placeholders/Materials";
         public const string RootName = "[Layout]";
 
-        [MenuItem("Amber Days/Build Room From Layout", priority = 0)]
         public static void BuildMenu()
         {
             if (!EnsureCottageOpen()) return;

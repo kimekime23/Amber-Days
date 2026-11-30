@@ -14,7 +14,6 @@ namespace AmberDays.EditorTools
     {
         public const string ScenePath = "Assets/AmberDays/Scenes/Cottage.unity";
 
-        [MenuItem("Amber Days/Setup/Create Cottage Scene")]
         public static void CreateCottageScene()
         {
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)

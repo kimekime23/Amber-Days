@@ -40,11 +40,8 @@ namespace AmberDays.EditorTools
             };
         }
 
-        [MenuItem("Amber Days/Dev/Run Lake Trip (Play)", priority = 401)]
-        static void RunMenu() => new GameObject("[LakeTest]").AddComponent<Runner>();
-
-        [MenuItem("Amber Days/Dev/Run Lake Trip (Play)", true)]
-        static bool RunValidate() => Application.isPlaying;
+        /// <summary>디버그 창 "점검"에서 실행(Play 중).</summary>
+        public static void RunMenu() => new GameObject("[LakeTest]").AddComponent<Runner>();
 
         public static void RunBatch()
         {

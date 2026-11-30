@@ -134,8 +134,7 @@ namespace AmberDays.EditorTools
             return n;
         }
 
-        [MenuItem("Amber Days/Furniture/Restore Remembered Positions", priority = 12)]
-        static void RestoreMenu()
+        public static void RestoreMenu()
         {
             if (!SceneLayoutImporter.EnsureCottageOpen()) return;
             int n = ApplyManual(SceneFurniture());

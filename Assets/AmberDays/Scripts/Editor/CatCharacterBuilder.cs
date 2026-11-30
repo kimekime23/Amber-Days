@@ -28,7 +28,6 @@ namespace AmberDays.EditorTools
         public const float WorldScale = 0.676f;
         const float JumpSeconds = 0.55f;          // CatBrain.JumpDuration
 
-        [MenuItem("Amber Days/Character/Build Cat", priority = 210)]
         public static void Build()
         {
             ReimportAll();
@@ -281,7 +280,6 @@ namespace AmberDays.EditorTools
         }
 
         // ------------------------------------------------------------------ report
-        [MenuItem("Amber Days/Character/Validate Cat", priority = 211)]
         public static void WriteReport()
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;

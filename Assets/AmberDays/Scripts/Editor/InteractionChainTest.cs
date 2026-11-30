@@ -16,8 +16,8 @@ namespace AmberDays.EditorTools
     /// </summary>
     public static class InteractionChainTest
     {
-        [MenuItem("Amber Days/Dev/Run Interaction Chain (Play)", priority = 400)]
-        static void RunMenu()
+        /// <summary>디버그 창 "점검"에서 실행(Play 중).</summary>
+        public static void RunMenu()
         {
             if (!Application.isPlaying)
             {
@@ -26,9 +26,6 @@ namespace AmberDays.EditorTools
             }
             new GameObject("[ChainTest]").AddComponent<Runner>();
         }
-
-        [MenuItem("Amber Days/Dev/Run Interaction Chain (Play)", true)]
-        static bool RunValidate() => Application.isPlaying;
 
         class Runner : MonoBehaviour
         {

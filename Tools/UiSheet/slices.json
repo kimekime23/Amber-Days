@@ -1,0 +1,206 @@
+{
+ "btn_confirm_normal": {
+  "w": 190,
+  "h": 82,
+  "left": 78,
+  "right": 36,
+  "top": 0,
+  "bottom": 0,
+  "textX": 81
+ },
+ "pill_confirm_normal": {
+  "w": 96,
+  "h": 82,
+  "left": 36,
+  "right": 36,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_confirm_hover": {
+  "w": 183,
+  "h": 83,
+  "left": 75,
+  "right": 32,
+  "top": 0,
+  "bottom": 0,
+  "textX": 78
+ },
+ "pill_confirm_hover": {
+  "w": 88,
+  "h": 83,
+  "left": 32,
+  "right": 32,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_confirm_selected": {
+  "w": 189,
+  "h": 84,
+  "left": 78,
+  "right": 32,
+  "top": 0,
+  "bottom": 0,
+  "textX": 81
+ },
+ "pill_confirm_selected": {
+  "w": 88,
+  "h": 84,
+  "left": 32,
+  "right": 32,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_confirm_disabled": {
+  "w": 187,
+  "h": 82,
+  "left": 77,
+  "right": 30,
+  "top": 0,
+  "bottom": 0,
+  "textX": 80
+ },
+ "pill_confirm_disabled": {
+  "w": 84,
+  "h": 82,
+  "left": 30,
+  "right": 30,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_cancel_normal": {
+  "w": 189,
+  "h": 80,
+  "left": 78,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 81
+ },
+ "pill_cancel_normal": {
+  "w": 82,
+  "h": 80,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_cancel_hover": {
+  "w": 183,
+  "h": 81,
+  "left": 75,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 78
+ },
+ "pill_cancel_hover": {
+  "w": 82,
+  "h": 81,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_cancel_selected": {
+  "w": 190,
+  "h": 83,
+  "left": 78,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 81
+ },
+ "pill_cancel_selected": {
+  "w": 82,
+  "h": 83,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_cancel_disabled": {
+  "w": 184,
+  "h": 80,
+  "left": 76,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 79
+ },
+ "pill_cancel_disabled": {
+  "w": 82,
+  "h": 80,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_use_normal": {
+  "w": 188,
+  "h": 81,
+  "left": 77,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 80
+ },
+ "pill_use_normal": {
+  "w": 82,
+  "h": 81,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_use_hover": {
+  "w": 183,
+  "h": 82,
+  "left": 75,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 78
+ },
+ "pill_use_hover": {
+  "w": 82,
+  "h": 82,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_use_selected": {
+  "w": 189,
+  "h": 81,
+  "left": 78,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 81
+ },
+ "pill_use_selected": {
+  "w": 82,
+  "h": 81,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ },
+ "btn_use_disabled": {
+  "w": 183,
+  "h": 81,
+  "left": 75,
+  "right": 29,
+  "top": 0,
+  "bottom": 0,
+  "textX": 78
+ },
+ "pill_use_disabled": {
+  "w": 82,
+  "h": 81,
+  "left": 29,
+  "right": 29,
+  "top": 0,
+  "bottom": 0
+ }
+}

@@ -252,7 +252,8 @@ namespace AmberDays.EditorTools
                 var toastLabel = root.Query<Label>().ToList().FirstOrDefault(l => l.text != null && l.text.StartsWith("찰칵"));
                 var toastBox = toastLabel?.parent;
                 float shown = toastBox != null ? toastBox.resolvedStyle.opacity : -1f;
-                yield return new WaitForSeconds(3.2f);
+                yield return Shot("5b_toast");
+                yield return new WaitForSeconds(3.0f);
                 float later = toastBox != null ? toastBox.resolvedStyle.opacity : -1f;
                 Record(toastBox != null && shown > 0.5f && later < 0.01f, $"알림이 사라짐: 찍은 직후 투명도 {shown:0.00} → 3.2초 뒤 {later:0.00}");
                 yield return Shot("9_lake_after_toast");

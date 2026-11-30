@@ -75,10 +75,36 @@ namespace AmberDays.UI
             tip.style.whiteSpace = WhiteSpace.NoWrap;
             tip.style.marginRight = 10;
             bar.Add(tip);
-            rotButton = UiKit.Button("↻ 돌리기", () => RotateSel(45f));
-            bar.Add(rotButton);
-            bar.Add(UiKit.Button("처음 배치로", ResetAll));
-            bar.Add(UiKit.Button("완료", End, primary: true));
+            if (NewUi.On)
+            {
+                // 신규 스타일(시험 적용): 바탕 상자 없이 안내 알약 + 둥근 버튼들(완료만 단풍 아이콘)
+                bar.style.backgroundColor = Color.clear;
+                UiKit.Border(bar, 0f, Color.clear);
+                UiKit.Pad(bar, 0f, 0f);
+                tip.RemoveFromHierarchy();
+                var tipBox = new VisualElement { pickingMode = PickingMode.Ignore };
+                tipBox.style.flexDirection = FlexDirection.Row;
+                tipBox.style.alignItems = Align.Center;
+                NewUi.SetSliced(tipBox, "pill_use_normal", 44f);
+                tipBox.style.paddingLeft = tipBox.style.paddingRight = 20;
+                tipBox.style.marginRight = 6;
+                tip.style.marginRight = 0;
+                tip.style.marginBottom = 3;
+                tip.style.fontSize = 16;
+                tipBox.Add(tip);
+                bar.Add(tipBox);
+                rotButton = NewUi.Button("↻ 돌리기", () => RotateSel(45f), "use");
+                bar.Add(rotButton);
+                bar.Add(NewUi.Button("처음 배치로", ResetAll, "cancel"));
+                bar.Add(NewUi.Button("완료", End, "confirm", icon: true));
+            }
+            else
+            {
+                rotButton = UiKit.Button("↻ 돌리기", () => RotateSel(45f));
+                bar.Add(rotButton);
+                bar.Add(UiKit.Button("처음 배치로", ResetAll));
+                bar.Add(UiKit.Button("완료", End, primary: true));
+            }
             bar.style.display = DisplayStyle.None;
             root.Add(bar);
             Select(null);
@@ -204,7 +230,11 @@ namespace AmberDays.UI
             sel = f;
             if (tip != null)
                 tip.text = f != null ? $"{f.label} · 끌어서 옮기고 R이나 휠로 돌려요" : "가구를 눌러 고른 뒤 끌어서 옮겨요 · R 돌리기";
-            if (rotButton != null) UiKit.SetEnabled(rotButton, f != null);
+            if (rotButton != null)
+            {
+                if (NewUi.On) NewUi.SetEnabled(rotButton, f != null);
+                else UiKit.SetEnabled(rotButton, f != null);
+            }
         }
 
         // ------------------------------------------------------------ 고르기

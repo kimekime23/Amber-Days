@@ -450,6 +450,7 @@ namespace AmberDays.Interaction
         /// <summary>물고기 도감 카드: 모눈 크라프트지 + 클립, 이름 로고, 물고기 그림, 자 눈금 위 크기, 처음 낚음/새 기록 도장.</summary>
         VisualElement DexCard(bool isNew, bool isBest, float prevMax)
         {
+            if (NewUi.On) return CatchPopup(isNew, isBest, prevMax);
             var info = FishBook.Find(LastFish.name);
             int no = Array.FindIndex(FishBook.All, e => e.name == LastFish.name) + 1;
 
@@ -524,6 +525,85 @@ namespace AmberDays.Interaction
             }
 
             var close = UiKit.CloseButton(Finish);
+            c.Add(close);
+            return c;
+        }
+
+        /// <summary>
+        /// 신규 스타일(시험 적용) 낚시 결과 팝업: 말풍선 패널(panel_bubble) 하나에 물고기 그림·이름·크기·한 줄 소개,
+        /// 처음 낚음/새 기록은 주황 둥근 꼬리표, 오른쪽 위 원형 닫기. 예전 카드보다 작게(화면을 덜 가림).
+        /// </summary>
+        VisualElement CatchPopup(bool isNew, bool isBest, float prevMax)
+        {
+            var info = FishBook.Find(LastFish.name);
+            int no = Array.FindIndex(FishBook.All, e => e.name == LastFish.name) + 1;
+            const float W = 440f;
+            var c = NewUi.Image("panel_bubble", W);
+            c.name = "fishCard";
+            c.pickingMode = PickingMode.Position;
+            c.style.marginBottom = 120;
+            float k = W / 404f;
+
+            Label Text(string s, float size, Color color, float x, float y, float w = 0f)
+            {
+                var l = new Label(s) { pickingMode = PickingMode.Ignore };
+                l.style.position = Position.Absolute;
+                l.style.left = x;
+                l.style.top = y;
+                if (w > 0f) { l.style.width = w; l.style.whiteSpace = WhiteSpace.Normal; }
+                l.style.fontSize = size;
+                l.style.color = color;
+                c.Add(l);
+                return l;
+            }
+            // 발바닥 꼬리표 위 번호(흰 글씨)
+            var noL = Text(no > 0 ? $"물고기 도감 No.{no:00}" : "물고기 도감", 14f, Color.white, 86f * k, 13f * k); // 발바닥 그림 오른쪽
+            noL.style.unityTextOutlineColor = new Color(0.2f, 0.1f, 0.05f, 0.6f);
+            noL.style.unityTextOutlineWidth = 0.15f;
+
+            var art = FishArt.Make(LastFish.color, info?.striped ?? false, false, 170f, 80f);
+            art.style.position = Position.Absolute;
+            art.style.left = 34f * k;
+            art.style.top = 70f * k;
+            art.pickingMode = PickingMode.Ignore;
+            c.Add(art);
+
+            Text(LastFish.name, 30f, NewUi.Ink, 222f * k, 60f * k);
+            Text($"{LastSizeCm:0} cm", 22f, NewUi.Ink, 222f * k, 98f * k);
+            Text(isNew ? "" : isBest ? $"이전 최고 {prevMax:0} cm" : $"내 최고 {Mathf.Max(prevMax, LastSizeCm):0} cm", 14f, NewUi.InkMuted, 222f * k, 128f * k);
+            Text(LastFish.note, 15f, NewUi.InkMuted, 36f * k, 156f * k, 300f * k);
+            var hint = Text("E 놓아주기", 13f, NewUi.InkMuted, 0f, 158f * k);
+            hint.style.left = StyleKeyword.Auto;
+            hint.style.right = 30f * k;
+
+            if (isNew || isBest)
+            {
+                var tag = new VisualElement { pickingMode = PickingMode.Ignore };
+                tag.style.position = Position.Absolute;
+                tag.style.right = 22f * k;
+                tag.style.top = 92f * k; // 닫기 단추 아래
+                tag.style.rotate = new Rotate(6f);
+                tag.style.justifyContent = Justify.Center;
+                NewUi.SetSliced(tag, "pill_confirm_selected", 34f);
+                tag.style.paddingLeft = tag.style.paddingRight = 14;
+                var tl = new Label(isNew ? "처음 낚음!" : "새 기록!") { pickingMode = PickingMode.Ignore };
+                tl.style.fontSize = 14;
+                tl.style.color = Color.white;
+                tl.style.marginBottom = 2;
+                tl.style.unityTextOutlineColor = new Color(0.35f, 0.18f, 0.08f, 0.8f);
+                tl.style.unityTextOutlineWidth = 0.15f;
+                tag.Add(tl);
+                c.Add(tag);
+            }
+
+            var close = NewUi.Image("icon_close", 36f);
+            close.name = "fishCardClose";
+            close.tooltip = "닫기";
+            close.pickingMode = PickingMode.Position;
+            close.style.position = Position.Absolute;
+            close.style.right = 6f * k;
+            close.style.top = 34f * k;
+            close.AddManipulator(new Clickable(Finish));
             c.Add(close);
             return c;
         }

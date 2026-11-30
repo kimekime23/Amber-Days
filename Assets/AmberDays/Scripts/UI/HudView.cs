@@ -142,6 +142,8 @@ namespace AmberDays.UI
             toastBox.Add(toast);
             root.Add(toastBox);
 
+            if (NewUi.On) ApplyNewStyle(tape);
+
             BuildReel(root);
             BuildAlert(root);
 
@@ -160,6 +162,55 @@ namespace AmberDays.UI
                 fadeTarget = 0f;
                 fade.style.opacity = 1f;
             }
+        }
+
+        const float PromptH = 46f, ToastH = 52f;
+
+        /// <summary>
+        /// 신규 스타일(시험 적용): 상호작용 안내 = 크림 둥근 버튼 그림(9-slice) + 빈 원형 바탕 위 "E",
+        /// 알림 = 알림 배너 그림(왼쪽 ! 고정, 가운데만 늘어남). 글자는 그대로 Unity 텍스트.
+        /// </summary>
+        void ApplyNewStyle(VisualElement tape)
+        {
+            tape.style.display = DisplayStyle.None;
+            promptBox.style.rotate = new Rotate(0f);
+            promptBox.style.backgroundColor = Color.clear;
+            UiKit.Border(promptBox, 0f, Color.clear);
+            NewUi.SetSliced(promptBox, "pill_confirm_normal", PromptH);
+            promptBox.style.paddingTop = promptBox.style.paddingBottom = 0;
+            promptBox.style.paddingLeft = 8;
+            promptBox.style.paddingRight = 22;
+            promptBox.style.bottom = 24;
+
+            keyCircle.style.rotate = new Rotate(0f);
+            keyCircle.style.backgroundColor = Color.clear;
+            UiKit.Border(keyCircle, 0f, Color.clear);
+            keyCircle.style.width = keyCircle.style.height = 36;
+            keyCircle.style.marginBottom = 3;
+            var blank = NewUi.Tex("icon_blank");
+            if (blank != null)
+            {
+                keyCircle.style.backgroundImage = Background.FromTexture2D(blank);
+                keyCircle.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            }
+            var key = keyCircle.Q<Label>();
+            key.style.color = NewUi.Ink;
+            key.style.unityTextOutlineWidth = 0f;
+            key.style.fontSize = 17;
+            promptText.style.marginBottom = 3;
+            promptText.style.fontSize = 19;
+            promptSub.style.marginBottom = 3;
+
+            toastBox.generateVisualContent -= DrawTape;
+            toastBox.style.rotate = new Rotate(0f);
+            NewUi.SetSliced(toastBox, "banner_notice", ToastH);
+            toastBox.style.paddingTop = toastBox.style.paddingBottom = 0;
+            toastBox.style.paddingLeft = NewUi.TextStart("banner_notice", ToastH);
+            toastBox.style.paddingRight = 26;
+            toastBox.style.justifyContent = Justify.Center;
+            toast.style.fontSize = 18;
+            toast.style.marginBottom = 2;
+            toast.style.color = NewUi.Ink;
         }
 
         void Start()
@@ -186,6 +237,14 @@ namespace AmberDays.UI
             var p = prompt.Value;
             if (v.promptText.text != p.text) v.promptText.text = p.text;
             v.promptSub.text = holding ? "Q 내려놓기" : "";
+            if (NewUi.On)
+            {
+                // 실행 안 되는 안내는 회색 버튼 그림 + 흐린 글자
+                NewUi.SetSliced(v.promptBox, p.disabled ? "pill_confirm_disabled" : "pill_confirm_normal", PromptH);
+                v.promptText.style.color = p.disabled ? Muted : Cocoa;
+                v.keyCircle.style.opacity = p.disabled ? 0.55f : 1f;
+                return;
+            }
             v.keyCircle.style.backgroundColor = p.disabled ? OffKey : UiKit.TagOrange;
             var edge = p.disabled ? UiKit.KraftEdge : UiKit.TagOrangeEdge;
             v.keyCircle.style.borderTopColor = v.keyCircle.style.borderLeftColor = v.keyCircle.style.borderRightColor = v.keyCircle.style.borderBottomColor = edge;
@@ -200,7 +259,6 @@ namespace AmberDays.UI
             v.toastUntil = Time.time + seconds;
         }
 
-        /// <summary>낚시 입질 바: zone(시작·너비, 0~1) 초록칸, needle(0~1) 바늘, timeLeft(0~1) 남은 시간.</summary>
         /// <summary>
         /// 낚시 바: zone(시작·너비, 0~1) 초록칸(플레이어가 옮김), fish(0~1) 헤엄치는 물고기, progress(0~1) 잡기 게이지, fishLeft 물고기가 왼쪽으로 가는 중.
         /// 초록칸과 물고기는 같은 게이지(track) 폭 기준 0~1 → 판정(zoneStart ≤ fish ≤ zoneStart+zoneWidth)과 화면이 정확히 같음.

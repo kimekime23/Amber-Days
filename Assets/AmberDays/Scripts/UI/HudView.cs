@@ -18,7 +18,6 @@ namespace AmberDays.UI
     {
         static readonly Color WoodD = new Color32(0x3e, 0x26, 0x1d, 0xff);
         static readonly Color Cocoa = new Color32(0x5c, 0x3a, 0x2b, 0xff);
-        static readonly Color CreamP = new Color32(0xfb, 0xf4, 0xea, 0xff);
         static readonly Color Amber = new Color32(0xf0, 0x80, 0x22, 0xff);
         static readonly Color Muted = new Color32(0x8a, 0x6a, 0x58, 0xff);
         static readonly Color OffKey = new Color32(0xd9, 0xc2, 0xad, 0xff);
@@ -57,38 +56,50 @@ namespace AmberDays.UI
             help.style.unityTextOutlineWidth = 0.25f;
             root.Add(help);
 
-            // 상호작용 안내
+            // 상호작용 안내: 크라프트지 종이 태그 + 위에 마스킹테이프 조각(타원 알약 대신, 버튼과 같은 B안)
             promptBox = new VisualElement { pickingMode = PickingMode.Ignore };
             promptBox.style.position = Position.Absolute;
-            promptBox.style.bottom = 34;
+            promptBox.style.bottom = 30;
             promptBox.style.left = Length.Percent(50);
             promptBox.style.translate = new Translate(Length.Percent(-50), 0);
+            promptBox.style.rotate = new Rotate(-1f);
             promptBox.style.flexDirection = FlexDirection.Row;
             promptBox.style.alignItems = Align.Center;
-            promptBox.style.backgroundColor = CreamP;
-            promptBox.style.borderTopWidth = promptBox.style.borderLeftWidth = promptBox.style.borderRightWidth = 3;
-            promptBox.style.borderBottomWidth = 6;
-            promptBox.style.borderTopColor = promptBox.style.borderLeftColor = promptBox.style.borderRightColor = promptBox.style.borderBottomColor = WoodD;
-            promptBox.style.borderTopLeftRadius = promptBox.style.borderTopRightRadius = promptBox.style.borderBottomLeftRadius = promptBox.style.borderBottomRightRadius = 999;
-            promptBox.style.paddingLeft = 6;
+            promptBox.style.backgroundColor = UiKit.Kraft;
+            UiKit.Border(promptBox, 1.5f, UiKit.KraftEdge, 3f, 3f);
+            promptBox.style.paddingLeft = 8;
             promptBox.style.paddingRight = 18;
-            promptBox.style.paddingTop = promptBox.style.paddingBottom = 6;
+            promptBox.style.paddingTop = 9;
+            promptBox.style.paddingBottom = 7;
             promptBox.style.opacity = 0f;
             root.Add(promptBox);
+            var tape = new VisualElement { pickingMode = PickingMode.Ignore };
+            tape.style.position = Position.Absolute;
+            tape.style.top = -9;
+            tape.style.left = Length.Percent(50);
+            tape.style.width = 46;
+            tape.style.height = 15;
+            tape.style.translate = new Translate(Length.Percent(-50), 0);
+            tape.style.rotate = new Rotate(4f);
+            tape.style.backgroundColor = UiKit.TapeColors[0];
+            promptBox.Add(tape);
 
+            // E 키: 주황 종이 태그 조각(살짝 반대로 기울임)
             keyCircle = new VisualElement { pickingMode = PickingMode.Ignore };
-            keyCircle.style.width = keyCircle.style.height = 34;
-            keyCircle.style.borderTopLeftRadius = keyCircle.style.borderTopRightRadius = keyCircle.style.borderBottomLeftRadius = keyCircle.style.borderBottomRightRadius = 17;
-            keyCircle.style.backgroundColor = Amber;
-            keyCircle.style.borderTopWidth = keyCircle.style.borderLeftWidth = keyCircle.style.borderRightWidth = keyCircle.style.borderBottomWidth = 2.5f;
-            keyCircle.style.borderTopColor = keyCircle.style.borderLeftColor = keyCircle.style.borderRightColor = keyCircle.style.borderBottomColor = WoodD;
+            keyCircle.style.width = 30;
+            keyCircle.style.height = 30;
+            keyCircle.style.backgroundColor = UiKit.TagOrange;
+            UiKit.Border(keyCircle, 1.5f, UiKit.TagOrangeEdge, 4f, 3f);
+            keyCircle.style.rotate = new Rotate(3f);
             keyCircle.style.justifyContent = Justify.Center;
             keyCircle.style.alignItems = Align.Center;
             keyCircle.style.marginRight = 10;
             var key = new Label("E") { pickingMode = PickingMode.Ignore };
             key.style.color = Color.white;
-            key.style.fontSize = 19;
+            key.style.fontSize = 18;
             key.style.unityTextAlign = TextAnchor.MiddleCenter;
+            key.style.unityTextOutlineColor = UiKit.TagOrangeEdge;
+            key.style.unityTextOutlineWidth = 0.12f;
             keyCircle.Add(key);
             promptBox.Add(keyCircle);
 
@@ -175,7 +186,9 @@ namespace AmberDays.UI
             var p = prompt.Value;
             if (v.promptText.text != p.text) v.promptText.text = p.text;
             v.promptSub.text = holding ? "Q 내려놓기" : "";
-            v.keyCircle.style.backgroundColor = p.disabled ? OffKey : Amber;
+            v.keyCircle.style.backgroundColor = p.disabled ? OffKey : UiKit.TagOrange;
+            var edge = p.disabled ? UiKit.KraftEdge : UiKit.TagOrangeEdge;
+            v.keyCircle.style.borderTopColor = v.keyCircle.style.borderLeftColor = v.keyCircle.style.borderRightColor = v.keyCircle.style.borderBottomColor = edge;
             v.promptText.style.color = p.disabled ? Muted : Cocoa;
         }
 

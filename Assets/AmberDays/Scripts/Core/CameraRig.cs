@@ -36,6 +36,8 @@ namespace AmberDays
         public Vector2 wheelRange = new Vector2(0.75f, 2.6f);
         public float zoomInteracting = 1.85f;
         public float zoomReading = 2.2f;
+        [Tooltip("평소 확대 배율. 캐릭터가 1m(프로토타입 1.48m)라 1.48배로 당겨 프로토타입과 같은 크기로 보이게 함. 휠로 조절 가능")]
+        public float defaultZoom = 1.48f;
 
         [Header("기준점 (실내는 방 중앙, 호숫가는 씬 빌더가 바꿈)")]
         [Tooltip("방 중앙 three(0.1, 0.9, 0) → Unity(-0.1, 0.9, 0)")]
@@ -77,8 +79,9 @@ namespace AmberDays
                 }
                 spawn = LayoutMath.V3(L.player.spawnUnity);
             }
+            zoomBase = Mathf.Clamp(defaultZoom, wheelRange.x, wheelRange.y);
+            zoom = zoomBase;
             target = Focus();
-            zoom = 1f;
             Place();
         }
 
@@ -86,7 +89,9 @@ namespace AmberDays
         {
             if (focusOverride.HasValue) return focusOverride.Value;
             var p = (follow != null ? follow.position : spawn) + Vector3.up * 0.8f;
-            return Vector3.Lerp(roomCenter, p, focusing && !editMode ? 1f : idleFollow);
+            // 확대할수록 화면에 방이 덜 들어오니 플레이어 쪽으로 더 따라감(1.48배 ≈ 0.86)
+            float follow01 = Mathf.Clamp01(idleFollow + Mathf.Max(0f, zoomBase - 1f) * 1.2f);
+            return Vector3.Lerp(roomCenter, p, focusing && !editMode ? 1f : follow01);
         }
 
         /// <summary>씬 도착 등 순간이동 뒤: 감쇠 없이 바로 맞춤.</summary>

@@ -29,7 +29,7 @@ namespace AmberDays.UI
         VisualElement promptBox, keyCircle, marker, fade, toastBox, reelBox, reelZone, reelNeedle, alert;
         Vector3? alertWorld;
         float alertT;
-        Label promptText, promptSub, toast;
+        Label promptText, promptSub, toast, reelTitle;
         InteractionPoint markerTarget;
         float promptAlpha, toastUntil, fadeAlpha, fadeTarget;
         Action fadeMid, fadeAfter;
@@ -201,17 +201,23 @@ namespace AmberDays.UI
         }
 
         /// <summary>낚시 입질 바: zone(시작·너비, 0~1) 초록칸, needle(0~1) 바늘, timeLeft(0~1) 남은 시간.</summary>
-        public static void ShowReel(float zoneStart, float zoneWidth, float needle, float timeLeft)
+        /// <summary>
+        /// 낚시 바: zone(시작·너비, 0~1) 초록칸(플레이어가 옮김), fish(0~1) 헤엄치는 물고기, progress(0~1) 잡기 게이지, fishLeft 물고기가 왼쪽으로 가는 중.
+        /// 초록칸과 물고기는 같은 게이지(track) 폭 기준 0~1 → 판정(zoneStart ≤ fish ≤ zoneStart+zoneWidth)과 화면이 정확히 같음.
+        /// </summary>
+        public static void ShowReel(float zoneStart, float zoneWidth, float fish, float progress, bool fishLeft)
         {
             var v = instance;
             if (v == null || v.reelBox == null) return;
             v.reelBox.style.display = DisplayStyle.Flex;
-            // 성공 구간과 찌는 같은 게이지(track) 폭 기준 0~1 → 판정(FishingSpot: zoneStart ≤ needle ≤ zoneStart+zoneWidth)과 화면이 정확히 같음
             v.reelZone.style.left = Length.Percent(zoneStart * 100f);
             v.reelZone.style.width = Length.Percent(zoneWidth * 100f);
-            v.reelNeedle.style.left = ReelTrack.x + Mathf.Clamp01(needle) * ReelTrack.width - BobberW * 0.5f;
-            bool inZone = needle >= zoneStart && needle <= zoneStart + zoneWidth;
-            v.reelNeedle.style.scale = new Scale(Vector2.one * (inZone ? 1.08f : 1f)); // 구간 안이면 살짝 커짐
+            v.reelNeedle.style.left = ReelTrack.x + Mathf.Clamp01(fish) * ReelTrack.width - FishW * 0.5f;
+            bool inZone = fish >= zoneStart && fish <= zoneStart + zoneWidth;
+            // 그림(fish_unknown)은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집음. 칸 안이면 살짝 커짐
+            float s = inZone ? 1.12f : 1f;
+            v.reelNeedle.style.scale = new Scale(new Vector2(fishLeft ? s : -s, s));
+            v.reelTitle.text = $"초록칸을 물고기에 맞춰요 (A·D)   잡는 중 {Mathf.RoundToInt(Mathf.Clamp01(progress) * 100f)}%";
         }
 
         public static void HideReel()
@@ -232,13 +238,13 @@ namespace AmberDays.UI
         }
 
         // 낚시 바(제공 PNG, Resources/UI/FishingBar). 좌표는 바 디자인 단위(외곽 프레임 가로 760), 화면에선 ReelScale배
-        const float ReelW = 1010f, ReelH = 280f, ReelScale = 0.62f, BobberW = 52f;
+        const float ReelW = 1010f, ReelH = 280f, ReelScale = 0.62f, FishW = 92f;
         static readonly Rect ReelFrame = new Rect(110f, 110f, 760f, 760f * 143f / 727f);
         // frame_empty(727×143)의 투명한 안쪽 구멍 x 40~686, y 40~102 → 게이지(track) 영역
         static readonly Rect ReelTrack = new Rect(110f + 40f * 760f / 727f, 110f + 40f * 760f / 727f, 647f * 760f / 727f, 63f * 760f / 727f);
 
         /// <summary>
-        /// 낚시 타이밍 바: 아래부터 게이지 배경 → 초록 성공 구간(같은 track 안, 둥근 끝으로 잘림) → 외곽 프레임 → 낚싯대·뜰채·양동이 → 찌 커서.
+        /// 낚시 바: 아래부터 게이지 배경 → 초록칸(같은 track 안, 둥근 끝으로 잘림) → 외곽 프레임 → 낚싯대·뜰채·양동이 → 헤엄치는 물고기.
         /// 성공 구간 그림은 늘리지 않고 원래 비율로 가로 반복(구간 너비에 맞춰 잘림).
         /// </summary>
         void BuildReel(VisualElement root)
@@ -254,7 +260,7 @@ namespace AmberDays.UI
             reelBox.style.scale = new Scale(Vector2.one * ReelScale);
             reelBox.style.display = DisplayStyle.None;
 
-            var title = new Label("초록칸에 찌가 올 때 E!") { pickingMode = PickingMode.Ignore };
+            var title = reelTitle = new Label("초록칸을 물고기에 맞춰요 (A·D)") { pickingMode = PickingMode.Ignore };
             title.style.position = Position.Absolute;
             title.style.left = title.style.right = 0;
             title.style.top = 0;
@@ -299,9 +305,9 @@ namespace AmberDays.UI
             reelBox.Add(DiaryArt.Image("FishingBar/net", 879f, 54f, 121f));
             reelBox.Add(DiaryArt.Image("FishingBar/bucket", 866f, 158f, 108f));
 
-            // 찌 커서(50×163): 세로 가운데를 게이지 가운데에
-            float bh = BobberW * 163f / 50f;
-            reelNeedle = DiaryArt.Image("FishingBar/bobber_cursor", ReelTrack.x - BobberW * 0.5f, ReelTrack.center.y - bh * 0.5f, BobberW, name: "reelBobber");
+            // 헤엄치는 물고기(다이어리 sticker_fish 93×47, 흰 테두리라 크림색 게이지 위에서 잘 보임): 세로 가운데를 게이지 가운데에
+            float fh = FishW * 47f / 93f;
+            reelNeedle = DiaryArt.Image("sticker_fish", ReelTrack.x - FishW * 0.5f, ReelTrack.center.y - fh * 0.5f, FishW, name: "reelFish");
             reelNeedle.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
             reelBox.Add(reelNeedle);
             root.Add(reelBox);

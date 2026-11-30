@@ -131,7 +131,7 @@ namespace AmberDays.UI
             grid.style.left = grid.style.top = grid.style.right = grid.style.bottom = 0;
             page.Add(grid);
 
-            var hint = UiKit.Text("부두 끝에서 E로 낚싯대를 던져요 · 입질이 오면 초록칸에 맞춰 E", 14f, UiKit.Muted);
+            var hint = UiKit.Text("부두 끝에서 E로 낚싯대를 던져요 · 입질이 오면 A·D로 초록칸을 물고기에 맞춰요", 14f, UiKit.Muted);
             hint.pickingMode = PickingMode.Ignore;
             hint.style.position = Position.Absolute;
             hint.style.left = 132; // 종이 아래 양쪽 모서리 가지 그림을 피함(두 줄)

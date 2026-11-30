@@ -274,7 +274,7 @@ namespace AmberDays.EditorTools
                     Record(zoomDuring > 1.5f, $"낚시 중 카메라 확대 {zoomDuring:0.0}배");
                     yield return Shot("11_fish_wait");
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Bite && Time.time - tw < 15f) yield return null;
-                    yield return new WaitForSeconds(0.6f);
+                    yield return new WaitForSeconds(0.3f);
                     yield return Shot("12_fish_bite");
                     {
                         // 화면의 초록 구간 = 판정 구간(zoneStart~zoneStart+zoneWidth)인지 픽셀로 확인
@@ -286,14 +286,26 @@ namespace AmberDays.EditorTools
                         float dl = Mathf.Abs(zb.xMin - (tb.xMin + zs * tb.width)), dw = Mathf.Abs(zb.width - zw * tb.width);
                         Record(dl < 1.5f && dw < 1.5f, $"낚시 바 초록 구간 = 판정 구간 (시작 {zs:0.000}·너비 {zw:0.000}, 화면 오차 {dl:0.0}px·{dw:0.0}px)");
 
-                        // 입질 "!"가 찌 바로 위에 있는지(화면 비율로 찌 위치를 구해 가로 차이·위쪽인지 확인)
-                        var bob = (Vector3)typeof(AmberDays.Interaction.FishingSpot).GetField("bobberRest", F).GetValue(spot);
-                        var vp = Camera.main.WorldToViewportPoint(bob);
+                        // 입질 "!"가 캐릭터 머리 위에 있는지(화면 비율로 머리 위치를 구해 가로 차이·위쪽인지 확인)
+                        var head = pc.Position + Vector3.up * 1.0f;
+                        var vp = Camera.main.WorldToViewportPoint(head);
                         var rl = root.layout;
-                        var bobPanel = new Vector2(vp.x * rl.width, (1f - vp.y) * rl.height);
+                        var headPanel = new Vector2(vp.x * rl.width, (1f - vp.y) * rl.height);
                         var ab = root.Q("biteAlert").worldBound;
-                        float dx = Mathf.Abs(ab.center.x - bobPanel.x);
-                        Record(dx < 20f && ab.center.y < bobPanel.y, $"입질 \"!\"가 찌 위에 뜸 (찌 {bobPanel.x:0},{bobPanel.y:0} / ! {ab.center.x:0},{ab.center.y:0}, 가로 차이 {dx:0}px)");
+                        float dx = Mathf.Abs(ab.center.x - headPanel.x);
+                        Record(dx < 20f && ab.center.y < headPanel.y, $"입질 \"!\"가 캐릭터 머리 위에 뜸 (머리 {headPanel.x:0},{headPanel.y:0} / ! {ab.center.x:0},{ab.center.y:0}, 가로 차이 {dx:0}px)");
+
+                        // 초록칸을 옮기면 화면도 따라 움직이는지: zoneStart를 바꾼 뒤 한 프레임 뒤 화면 위치 비교
+                        var zf = typeof(AmberDays.Interaction.FishingSpot).GetField("zoneStart", F);
+                        float moved = Mathf.Clamp(zs + 0.2f > 1f - zw ? zs - 0.2f : zs + 0.2f, 0f, 1f - zw);
+                        zf.SetValue(spot, moved);
+                        yield return null;
+                        yield return null;
+                        tb = root.Q("reelTrack").worldBound;
+                        zb = root.Q("reelZone").worldBound;
+                        float cur = (float)zf.GetValue(spot);
+                        float dl2 = Mathf.Abs(zb.xMin - (tb.xMin + cur * tb.width));
+                        Record(Mathf.Abs(cur - moved) < 0.001f && dl2 < 1.5f, $"초록칸을 옮기면 화면도 그 자리로 ({zs:0.000} → {cur:0.000}, 화면 오차 {dl2:0.0}px)");
                     }
                     spot.simulatePress = true;
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Show && Time.time - tw < 20f) yield return null;

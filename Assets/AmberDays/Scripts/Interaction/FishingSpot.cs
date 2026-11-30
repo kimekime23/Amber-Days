@@ -10,9 +10,10 @@ using Random = UnityEngine.Random;
 namespace AmberDays.Interaction
 {
     /// <summary>
-    /// 부두 끝 낚시 미니게임: E 던지기 → 찌를 지켜보며 기다림 → 입질("!" + 입질 바) → 바늘이 초록칸에 있을 때 E → 물고기 도감 카드.
-    /// - 기다리는 중 E: 너무 일러서 물고기가 달아남 / 초록칸 밖에서 E 또는 reelWindow 초과: 놓침 / Esc: 그만두기
-    /// - 큰 물고기일수록(FishBook.hard) 초록칸이 좁고 바늘이 빠름
+    /// 부두 끝 낚시 미니게임: E 던지기 → 찌를 지켜보며 기다림 → 입질(캐릭터 머리 위 "!" + 입질 바)
+    ///   → 게이지 위를 헤엄치는 물고기에 초록칸을 A/D(←/→)로 맞춤: 칸 안에 있으면 잡기 게이지가 차고 벗어나면 줄어듦 → 다 차면 잡음 → 물고기 도감 카드.
+    /// - 기다리는 중 E: 너무 일러서 물고기가 달아남 / 잡기 게이지가 0이 되거나 catchWindow 초과: 놓침 / Esc: 그만두기
+    /// - 큰 물고기일수록(FishBook.hard) 초록칸이 좁고, 물고기가 빠르고, 오래 맞춰야 함
     /// - 잡으면 다이어리 스탬프 fish + 물고기 도감 기록(fish.json)
     /// 화면 안내는 PlayerInteractor보다 늦게(DefaultExecutionOrder 100) 덮어씀.
     /// </summary>
@@ -31,8 +32,8 @@ namespace AmberDays.Interaction
 
         [Header("타이밍(초)")]
         public Vector2 waitRange = new Vector2(2.5f, 6f);
-        [Tooltip("입질 바가 떠 있는 시간. 이 안에 바늘이 초록칸에 있을 때 E")]
-        public float reelWindow = 3.2f;
+        [Tooltip("입질 바가 떠 있는 최대 시간. 이 안에 잡기 게이지를 다 채워야 함")]
+        public float catchWindow = 12f;
 
         [Header("머티리얼(없으면 재생 중 만듦)")]
         public Material rodMaterial;
@@ -73,7 +74,10 @@ namespace AmberDays.Interaction
         // 입질 바
         Fish pending;
         float pendingCm, zoneStart, zoneWidth, needleSpeed, needle;
-        bool lastPressSimulated;
+        float hardNow, catchTime, catchProgress, fishTarget, fishTimer;
+        bool fishLeft, lastPressSimulated;
+        const float ZoneSpeed = 0.75f;  // 초록칸 이동 속도(게이지 폭/초)
+        const float HeadHeight = 0.55f; // "!" 기준 높이: HudView가 +0.5 올려(≈1.05 m, 캐릭터 정수리) 그 위에 띄움
 
         void Awake() => point = GetComponent<InteractionPoint>();
 
@@ -172,20 +176,40 @@ namespace AmberDays.Interaction
                     bobber.position = bobberRest + Vector3.down * (0.07f + Mathf.Sin(t * 30f) * 0.02f);
                     rod.localRotation = Quaternion.Euler(-30f + Mathf.Sin(t * 26f) * 4f, 0f, 0f);
                     if (Time.frameCount % 6 == 0) Splash(bobberRest, 2);
-                    // 바늘: 양 끝을 왔다 갔다(물고기가 클수록 빠름)
-                    needle = Mathf.PingPong(t * needleSpeed * 2f, 1f);
                     SetPrompt(null);
-                    HudView.ShowReel(zoneStart, zoneWidth, needle, 1f - t / Mathf.Max(0.1f, reelWindow));
-                    HudView.ShowAlert(bobberRest);
-                    if (press)
+
+                    // 물고기(needle): 게이지 위를 이리저리 헤엄침. 클수록 빠르고 자주 방향을 바꿈
+                    fishTimer -= dt;
+                    if (fishTimer <= 0f || Mathf.Abs(fishTarget - needle) < 0.01f)
                     {
-                        // 테스트 입력은 초록칸에 맞춘 것으로 처리
-                        bool hit = lastPressSimulated || (needle >= zoneStart && needle <= zoneStart + zoneWidth);
-                        EndBiteUi();
-                        if (hit) Catch(); else Fail("빗나갔어요! 물고기가 달아났어요");
-                        break;
+                        fishTarget = Random.Range(0.03f, 0.97f);
+                        fishTimer = Random.Range(0.6f, 1.6f) * Mathf.Lerp(1.2f, 0.6f, hardNow);
                     }
-                    if (t >= reelWindow) { EndBiteUi(); Fail("아쉽게 놓쳤어요"); }
+                    float prev = needle;
+                    needle = Mathf.MoveTowards(needle, fishTarget, needleSpeed * dt);
+                    if (Mathf.Abs(needle - prev) > 1e-4f) fishLeft = needle < prev;
+
+                    // 초록칸: A/D(←/→)로 옮김
+                    var kb = Keyboard.current;
+                    float dir = 0f;
+                    if (kb != null)
+                    {
+                        if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) dir -= 1f;
+                        if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) dir += 1f;
+                    }
+                    zoneStart = Mathf.Clamp(zoneStart + dir * ZoneSpeed * dt, 0f, 1f - zoneWidth);
+
+                    // 칸 안에 물고기가 있으면 잡기 게이지가 차고, 벗어나면 줄어듦(판정은 화면과 같은 zoneStart ≤ needle ≤ zoneStart+zoneWidth)
+                    bool inZone = needle >= zoneStart && needle <= zoneStart + zoneWidth;
+                    catchProgress = Mathf.Clamp01(catchProgress + (inZone ? dt / catchTime : -dt * 0.35f));
+                    HudView.ShowReel(zoneStart, zoneWidth, needle, catchProgress, fishLeft);
+                    HudView.ShowAlert(player.Position + Vector3.up * HeadHeight);
+
+                    if (press && lastPressSimulated) catchProgress = 1f; // 테스트: 바로 잡은 것으로
+                    if (Cancel()) { EndBiteUi(); Fail("낚싯대를 거뒀어요"); break; }
+                    if (catchProgress >= 1f) { EndBiteUi(); Catch(); break; }
+                    if (catchProgress <= 0f) { EndBiteUi(); Fail("물고기가 달아났어요"); break; }
+                    if (t >= catchWindow) { EndBiteUi(); Fail("아쉽게 놓쳤어요"); }
                     break;
                 }
 
@@ -267,10 +291,16 @@ namespace AmberDays.Interaction
         {
             pending = fishes[Random.Range(0, fishes.Length)];
             pendingCm = Mathf.Round(Random.Range(pending.sizeCm.x, pending.sizeCm.y));
-            float hard = Hardness(pending.name);
-            zoneWidth = Mathf.Lerp(0.30f, 0.13f, hard);
-            zoneStart = Random.Range(0.1f, 0.9f - zoneWidth);
-            needleSpeed = Mathf.Lerp(0.55f, 1.25f, hard);
+            hardNow = Hardness(pending.name);
+            // 클수록 칸이 좁고, 물고기가 빠르고, 오래 맞춰야 함
+            zoneWidth = Mathf.Lerp(0.30f, 0.16f, hardNow);
+            zoneStart = 0.5f - zoneWidth * 0.5f;
+            needleSpeed = Mathf.Lerp(0.18f, 0.55f, hardNow);
+            catchTime = Mathf.Lerp(1.6f, 3.2f, hardNow);
+            catchProgress = 0.5f; // 시작은 반쯤 차 있어 처음 칸을 옮길 여유(약 1.4초)
+            needle = Random.value < 0.5f ? Random.Range(0.08f, 0.3f) : Random.Range(0.7f, 0.92f);
+            fishTarget = needle;
+            fishTimer = 0f;
         }
 
         void EndBiteUi()

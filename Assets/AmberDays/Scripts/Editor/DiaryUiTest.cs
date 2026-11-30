@@ -114,6 +114,18 @@ namespace AmberDays.EditorTools
                 Record(bar != null && root.Q("bPhoto") != null && root.Q("bEdit") != null && root.Q("bTime") == null && bar.IndexOf(root.Q("bPhoto")) == 0,
                     $"오른쪽 위 아이콘 줄: {names}");
                 yield return Shot("0_cottage_hud");
+                {
+                    // 오른쪽 위 테마 버튼 → 하늘·땅 고르는 창
+                    var tp = FindFirstObjectByType<ThemePanel>();
+                    var toggle = typeof(ThemePanel).GetMethod("Toggle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    toggle?.Invoke(tp, null);
+                    yield return null;
+                    var tpanel = root.Q("themePanel");
+                    Record(root.Q("bTheme") != null && tpanel != null && tpanel.resolvedStyle.display == DisplayStyle.Flex, "테마 버튼 → 하늘·땅 창 열림");
+                    yield return Shot("0e_theme_panel");
+                    toggle?.Invoke(tp, null);
+                    yield return null;
+                }
                 yield return ThemeShot("0c_sky_moon", World.SeasonLook.Sky.MoonNight, World.SeasonLook.Ground.Autumn);
                 yield return ThemeShot("0d_sky_galaxy_snow", World.SeasonLook.Sky.Galaxy, World.SeasonLook.Ground.Snow);
 

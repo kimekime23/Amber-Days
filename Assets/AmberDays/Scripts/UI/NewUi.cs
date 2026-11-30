@@ -118,12 +118,23 @@ namespace AmberDays.UI
             }
             b.userData = (Action<string>)Look;
             Look("normal");
-            b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) Look("hover"); });
-            b.RegisterCallback<PointerLeaveEvent>(_ => { if (b.enabledSelf) Look("normal"); });
+            // 고른 상태(SetSelected)면 마우스를 올리거나 떼도 눌린 모양 유지
+            bool Sel() => b.ClassListContains(SelectedClass);
+            b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf && !Sel()) Look("hover"); });
+            b.RegisterCallback<PointerLeaveEvent>(_ => { if (b.enabledSelf && !Sel()) Look("normal"); });
             b.RegisterCallback<PointerDownEvent>(_ => { if (b.enabledSelf) Look("selected"); }, TrickleDown.TrickleDown);
-            b.RegisterCallback<PointerUpEvent>(_ => { if (b.enabledSelf) Look("hover"); });
+            b.RegisterCallback<PointerUpEvent>(_ => { if (b.enabledSelf && !Sel()) Look("hover"); });
             b.AddManipulator(new Clickable(() => { if (b.enabledSelf) onClick?.Invoke(); }));
             return b;
+        }
+
+        const string SelectedClass = "nbtn-selected";
+
+        /// <summary>여러 개 중 고른 것 표시(눌린 모양 유지).</summary>
+        public static void SetSelected(VisualElement b, bool on)
+        {
+            b.EnableInClassList(SelectedClass, on);
+            if (b.userData is Action<string> look) look(on ? "selected" : "normal");
         }
 
         public static void SetEnabled(VisualElement b, bool on)

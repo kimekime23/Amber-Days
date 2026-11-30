@@ -42,6 +42,7 @@ namespace AmberDays.UI
             if (GetComponent<PhotoCamera>() == null) gameObject.AddComponent<PhotoCamera>();
             // 계절 모습(가을/겨울: 하늘·땅 색)도 모든 씬에서
             if (GetComponent<World.SeasonLook>() == null) gameObject.AddComponent<World.SeasonLook>();
+            if (GetComponent<ThemePanel>() == null) gameObject.AddComponent<ThemePanel>();
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.pickingMode = PickingMode.Ignore;
             var f = TopRightButtons.ResolveFont(font);

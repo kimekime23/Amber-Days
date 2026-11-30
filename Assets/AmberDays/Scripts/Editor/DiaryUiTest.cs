@@ -276,6 +276,16 @@ namespace AmberDays.EditorTools
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Bite && Time.time - tw < 15f) yield return null;
                     yield return new WaitForSeconds(0.6f);
                     yield return Shot("12_fish_bite");
+                    {
+                        // 화면의 초록 구간 = 판정 구간(zoneStart~zoneStart+zoneWidth)인지 픽셀로 확인
+                        const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                        float zs = (float)typeof(AmberDays.Interaction.FishingSpot).GetField("zoneStart", F).GetValue(spot);
+                        float zw = (float)typeof(AmberDays.Interaction.FishingSpot).GetField("zoneWidth", F).GetValue(spot);
+                        var tb = root.Q("reelTrack").worldBound;
+                        var zb = root.Q("reelZone").worldBound;
+                        float dl = Mathf.Abs(zb.xMin - (tb.xMin + zs * tb.width)), dw = Mathf.Abs(zb.width - zw * tb.width);
+                        Record(dl < 1.5f && dw < 1.5f, $"낚시 바 초록 구간 = 판정 구간 (시작 {zs:0.000}·너비 {zw:0.000}, 화면 오차 {dl:0.0}px·{dw:0.0}px)");
+                    }
                     spot.simulatePress = true;
                     while (spot.state != AmberDays.Interaction.FishingSpot.State.Show && Time.time - tw < 20f) yield return null;
                     yield return new WaitForSeconds(0.5f);

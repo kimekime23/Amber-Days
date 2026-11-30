@@ -29,6 +29,7 @@ namespace AmberDays.UI
 
         // 무대(디자인 레퍼런스 좌표, px)
         const float StageW = 1720f, StageH = 941f; // 레퍼런스 1672×941 + 스티커 패널이 들어갈 오른쪽 여유
+        const float MarginL = 40f;                  // 똑딱이 끈(x -6부터)이 잘리지 않게 왼쪽 여백
         static readonly Rect PaperL = new Rect(84f, 112f, 601f, 650f);
         static readonly Rect PaperR = new Rect(701f, 112f, 616f, 650f);
         static readonly Color[] TapeColors = UiKit.TapeColors;
@@ -41,9 +42,10 @@ namespace AmberDays.UI
             ("past", "지난 기록", "tab_book", "날짜를 누르면 그날로 가요"),
         };
         static readonly float[] TabY = { 200f, 315f, 430f, 545f };
+        static readonly string[] PanelIcons = { "panel_star", null, null, null }; // Tabs 순서
         const float TabX = 1290f;
 
-        VisualElement overlay, stage, binder, drawer, dragLayer, emptyHint, pastTag;
+        VisualElement overlay, frame, stage, binder, drawer, drawerIcon, dragLayer, pastTag;
         readonly VisualElement[] decos = new VisualElement[2];
         readonly List<VisualElement> tabEls = new List<VisualElement>();
         ScrollView drawerBody;
@@ -79,15 +81,23 @@ namespace AmberDays.UI
             root.Add(overlay);
 
             // 무대: 레퍼런스 크기 그대로 배치하고 화면에 맞춰 통째로 비율 유지 확대·축소
+            // 바깥 틀(frame)이 화면 맞춤을 맡고, 안쪽 stage는 왼쪽 여백만큼 밀어서 똑딱이 끈이 화면 밖으로 잘리지 않게 함
+            frame = new VisualElement { name = "stageFrame", pickingMode = PickingMode.Ignore };
+            frame.style.position = Position.Absolute;
+            frame.style.width = StageW + MarginL;
+            frame.style.height = StageH;
+            frame.style.left = Length.Percent(50);
+            frame.style.top = Length.Percent(50);
+            frame.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+            frame.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
+            overlay.Add(frame);
             stage = new VisualElement { name = "stage", pickingMode = PickingMode.Ignore };
             stage.style.position = Position.Absolute;
+            stage.style.left = MarginL;
+            stage.style.top = 0;
             stage.style.width = StageW;
             stage.style.height = StageH;
-            stage.style.left = Length.Percent(50);
-            stage.style.top = Length.Percent(50);
-            stage.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
-            stage.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
-            overlay.Add(stage);
+            frame.Add(stage);
             overlay.RegisterCallback<GeometryChangedEvent>(_ => FitStage());
 
             BuildBinder();
@@ -104,8 +114,8 @@ namespace AmberDays.UI
         {
             var r = overlay.contentRect;
             if (r.width < 1f || r.height < 1f) return;
-            float s = Mathf.Min(r.width / StageW, r.height / StageH);
-            stage.style.scale = new Scale(new Vector2(s, s));
+            float s = Mathf.Min(r.width / (StageW + MarginL), r.height / StageH);
+            frame.style.scale = new Scale(new Vector2(s, s));
         }
 
         // ------------------------------------------------------------ 바인더
@@ -142,7 +152,8 @@ namespace AmberDays.UI
             BuildRightPage(right);
 
             // 가운데 바인더 링(양쪽 종이 위)
-            stage.Add(DiaryArt.Image("binder_rings", 617f, 117f, 150f));
+            // 링(70×349 그림)을 가로 112로: 세로 558, 종이 가운데(세로 112~762)에 맞춤
+            stage.Add(DiaryArt.Image("binder_rings", 693f - 56f, 437f - 279f, 112f));
 
             // 표지 황동 모서리
             stage.Add(DiaryArt.Image("corner_tl", 12f, 80f, 70f));
@@ -232,16 +243,7 @@ namespace AmberDays.UI
 
         void BuildRightPage(VisualElement page)
         {
-            // 종이 그림의 점선 상자 안내(아무것도 안 붙였을 때만 글을 보임)
-            emptyHint = new VisualElement { pickingMode = PickingMode.Ignore };
-            emptyHint.style.position = Position.Absolute;
-            emptyHint.style.left = 90;
-            emptyHint.style.width = 438;
-            emptyHint.style.top = 398;
-            var eh = UiKit.Text("오른쪽 탭에서 스티커 · 사진 · 그림을 골라\n이 공책 어디에든 끌어다 붙여 보세요", 19f, new Color32(0x7a, 0x55, 0x3c, 0xff));
-            eh.style.unityTextAlign = TextAnchor.MiddleCenter;
-            emptyHint.Add(eh);
-            page.Q("content").Add(emptyHint);
+            // 가운데는 비워 둠(점선 상자·사진 아이콘이 지워진 종이 그림). 붙이는 방법은 서랍 아래 안내로
 
             // 가장자리 장식: 위 레이스·책갈피 리본, 아래 열매 가지·레이스 받침·단풍잎·마스킹테이프
             var orn = page.Q("ornaments");
@@ -280,11 +282,13 @@ namespace AmberDays.UI
             drawer.style.display = DisplayStyle.None;
             stage.Add(drawer);
 
-            // 머리 글씨(패널 그림의 별 옆)
+            // 머리 아이콘(고른 탭에 맞춤) + 글씨. 패널 그림에서 별이 빠져 아이콘은 따로 올림
+            drawerIcon = DiaryArt.Image("panel_star", 20f, 17f, 38f, name: "drawerIcon");
+            drawer.Add(drawerIcon);
             drawerTitle = UiKit.Text("", 24f, Color.white);
             drawerTitle.pickingMode = PickingMode.Ignore;
             drawerTitle.style.position = Position.Absolute;
-            drawerTitle.style.left = 76;
+            drawerTitle.style.left = 66;
             drawerTitle.style.top = 15;
             drawerTitle.style.unityTextOutlineColor = UiKit.WoodD;
             drawerTitle.style.unityTextOutlineWidth = 0.18f;
@@ -333,6 +337,11 @@ namespace AmberDays.UI
         {
             if (openTab < 0) return;
             var (id, title, _, hint) = Tabs[openTab];
+            // 탭별 패널 아이콘: 받은 에셋에는 별(panel_star)만 있음 → 사진·그림·지난 기록은 아이콘 없이 글씨만(에셋 오면 PanelIcons에 추가)
+            var icon = PanelIcons[openTab];
+            drawerIcon.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (icon != null) DiaryArt.Fit(drawerIcon, icon, 38f);
+            drawerTitle.style.left = icon != null ? 66 : 24;
             drawerTitle.text = title;
             drawerHint.text = hint;
             drawerBody.Clear();
@@ -535,6 +544,7 @@ namespace AmberDays.UI
                 if (e.shiftKey) it.scale = Mathf.Clamp(it.scale * (dir > 0 ? 0.9f : 1.1f), 0.45f, 2.2f);
                 else it.rot = Mathf.Repeat(it.rot + dir * 8f + 180f, 360f) - 180f;
                 ApplyTransform(el, it);
+                Place(el, it); // 돌리거나 키워서 종이 밖으로 나가면 안쪽으로
                 SaveItems();
                 e.StopPropagation();
             });
@@ -579,7 +589,6 @@ namespace AmberDays.UI
                 // 공책 밖으로 끌어내면 떼어 냄
                 el.RemoveFromHierarchy();
                 if (!dragNew && items.Remove(item)) SaveItems();
-                UpdateEmptyHint();
                 return;
             }
             var deco = decos[page];
@@ -596,21 +605,41 @@ namespace AmberDays.UI
             }
             Place(el, item);
             SaveItems();
-            UpdateEmptyHint();
         }
 
         void Place(VisualElement el, SaveService.DiaryItem item)
         {
             decos[Mathf.Clamp(item.page, 0, 1)].Add(el);
+            ClampToPage(el, item);
             el.style.left = Length.Percent(item.x * 100f);
             el.style.top = Length.Percent(item.y * 100f);
+        }
+
+        const float PageMargin = 16f; // 종이 가장자리 테두리 안쪽
+
+        /// <summary>붙인 것(회전·크기 반영한 외곽 상자)이 종이 밖으로 나가지 않게 중심(item.x·y)을 당겨 넣음.</summary>
+        void ClampToPage(VisualElement el, SaveService.DiaryItem item)
+        {
+            var deco = decos[Mathf.Clamp(item.page, 0, 1)];
+            float W = deco.layout.width, H = deco.layout.height;
+            if (float.IsNaN(W) || W < 1f || H < 1f) return; // 아직 배치 전(처음 열 때)
+            float w = el.style.width.value.value, h = el.style.height.value.value;
+            if (w <= 0f || h <= 0f) return;
+            float a = item.rot * Mathf.Deg2Rad, c = Mathf.Abs(Mathf.Cos(a)), s = Mathf.Abs(Mathf.Sin(a));
+            float hw = (c * w + s * h) * 0.5f * item.scale, hh = (s * w + c * h) * 0.5f * item.scale;
+            float Fit(float v, float half, float size)
+            {
+                float lo = PageMargin + half, hi = size - PageMargin - half;
+                return lo > hi ? size * 0.5f : Mathf.Clamp(v, lo, hi);
+            }
+            item.x = Fit(item.x * W, hw, W) / W;
+            item.y = Fit(item.y * H, hh, H) / H;
         }
 
         void Remove(VisualElement el)
         {
             el.RemoveFromHierarchy();
             if (items.Remove((SaveService.DiaryItem)el.userData)) SaveItems();
-            UpdateEmptyHint();
         }
 
         void SaveItems()
@@ -623,12 +652,6 @@ namespace AmberDays.UI
         {
             foreach (var d in decos) d.Clear();
             foreach (var it in items) Place(MakeItem(it), it);
-            UpdateEmptyHint();
-        }
-
-        void UpdateEmptyHint()
-        {
-            if (emptyHint != null) emptyHint.style.display = items.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         void SetImage(VisualElement img, string kind, string file)

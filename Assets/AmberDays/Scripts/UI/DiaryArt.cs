@@ -22,11 +22,13 @@ namespace AmberDays.UI
             ("leaf", "잎사귀", "sticker_leaves"), ("ginkgo", "은행잎", "sticker_ginkgo"),
         };
 
+        /// <summary>file: 다이어리 그림은 이름만("paper_left"), 다른 묶음은 폴더 포함("FishCodex/slot_empty", "FishingBar/frame_empty").</summary>
         public static Texture2D Tex(string file)
         {
             if (cache.TryGetValue(file, out var t) && t != null) return t;
-            t = Resources.Load<Texture2D>("UI/Diary/" + file);
-            if (t == null) Debug.LogWarning($"[AmberDays] 다이어리 그림 없음: Resources/UI/Diary/{file}.png");
+            var path = "UI/" + (file.Contains("/") ? file : "Diary/" + file);
+            t = Resources.Load<Texture2D>(path);
+            if (t == null) Debug.LogWarning($"[AmberDays] UI 그림 없음: Resources/{path}.png");
             cache[file] = t;
             return t;
         }

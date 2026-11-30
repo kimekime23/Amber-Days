@@ -11,7 +11,7 @@ namespace AmberDays.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Replace('\\', '/').Contains("/Resources/UI/Diary/")) return;
+            if (!assetPath.Replace('\\', '/').Contains("/Resources/UI/")) return; // Diary, FishCodex, FishingBar
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Default;
             ti.sRGBTexture = true;

@@ -26,7 +26,7 @@ namespace AmberDays.UI
 
         public FontAsset font;
 
-        VisualElement promptBox, keyCircle, marker, fade, toastBox, reelBox, reelZone, reelNeedle, reelTime, alert;
+        VisualElement promptBox, keyCircle, marker, fade, toastBox, reelBox, reelZone, reelNeedle, alert;
         Vector3? alertWorld;
         float alertT;
         Label promptText, promptSub, toast;
@@ -206,12 +206,12 @@ namespace AmberDays.UI
             var v = instance;
             if (v == null || v.reelBox == null) return;
             v.reelBox.style.display = DisplayStyle.Flex;
+            // 성공 구간과 찌는 같은 게이지(track) 폭 기준 0~1 → 판정(FishingSpot: zoneStart ≤ needle ≤ zoneStart+zoneWidth)과 화면이 정확히 같음
             v.reelZone.style.left = Length.Percent(zoneStart * 100f);
             v.reelZone.style.width = Length.Percent(zoneWidth * 100f);
-            v.reelNeedle.style.left = Length.Percent(Mathf.Clamp01(needle) * 100f);
-            v.reelTime.style.width = Length.Percent(Mathf.Clamp01(timeLeft) * 100f);
+            v.reelNeedle.style.left = ReelTrack.x + Mathf.Clamp01(needle) * ReelTrack.width - BobberW * 0.5f;
             bool inZone = needle >= zoneStart && needle <= zoneStart + zoneWidth;
-            v.reelNeedle.style.backgroundColor = inZone ? (Color)new Color32(0x3e, 0x6b, 0x1f, 0xff) : WoodD;
+            v.reelNeedle.style.scale = new Scale(Vector2.one * (inZone ? 1.08f : 1f)); // 구간 안이면 살짝 커짐
         }
 
         public static void HideReel()
@@ -231,66 +231,79 @@ namespace AmberDays.UI
             if (!world.HasValue) v.alert.style.display = DisplayStyle.None;
         }
 
+        // 낚시 바(제공 PNG, Resources/UI/FishingBar). 좌표는 바 디자인 단위(외곽 프레임 가로 760), 화면에선 ReelScale배
+        const float ReelW = 1010f, ReelH = 280f, ReelScale = 0.62f, BobberW = 52f;
+        static readonly Rect ReelFrame = new Rect(110f, 110f, 760f, 760f * 143f / 727f);
+        // frame_empty(727×143)의 투명한 안쪽 구멍 x 40~686, y 40~102 → 게이지(track) 영역
+        static readonly Rect ReelTrack = new Rect(110f + 40f * 760f / 727f, 110f + 40f * 760f / 727f, 647f * 760f / 727f, 63f * 760f / 727f);
+
+        /// <summary>
+        /// 낚시 타이밍 바: 아래부터 게이지 배경 → 초록 성공 구간(같은 track 안, 둥근 끝으로 잘림) → 외곽 프레임 → 낚싯대·뜰채·양동이 → 찌 커서.
+        /// 성공 구간 그림은 늘리지 않고 원래 비율로 가로 반복(구간 너비에 맞춰 잘림).
+        /// </summary>
         void BuildReel(VisualElement root)
         {
             reelBox = new VisualElement { name = "reel", pickingMode = PickingMode.Ignore };
             reelBox.style.position = Position.Absolute;
-            reelBox.style.bottom = 36;
+            reelBox.style.width = ReelW;
+            reelBox.style.height = ReelH;
+            reelBox.style.bottom = 10;
             reelBox.style.left = Length.Percent(50);
             reelBox.style.translate = new Translate(Length.Percent(-50), 0);
-            reelBox.style.width = 480;
-            reelBox.style.backgroundColor = UiKit.Kraft;
-            UiKit.Border(reelBox, 3f, WoodD, 14f, 5f);
-            UiKit.Pad(reelBox, 16f, 10f);
+            reelBox.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100));
+            reelBox.style.scale = new Scale(Vector2.one * ReelScale);
             reelBox.style.display = DisplayStyle.None;
 
-            var title = new Label("초록칸에 바늘이 올 때 E!") { pickingMode = PickingMode.Ignore };
-            title.style.color = Cocoa;
-            title.style.fontSize = 18;
+            var title = new Label("초록칸에 찌가 올 때 E!") { pickingMode = PickingMode.Ignore };
+            title.style.position = Position.Absolute;
+            title.style.left = title.style.right = 0;
+            title.style.top = 0;
+            title.style.color = Color.white;
+            title.style.fontSize = 34;
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
-            title.style.marginBottom = 8;
+            title.style.unityTextOutlineColor = Cocoa;
+            title.style.unityTextOutlineWidth = 0.3f;
             reelBox.Add(title);
 
-            var wrap = new VisualElement { pickingMode = PickingMode.Ignore };
-            wrap.style.height = 34;
-            reelBox.Add(wrap);
-            var track = new VisualElement { pickingMode = PickingMode.Ignore };
+            // 게이지(track): 프레임 안쪽 구멍 크기, 둥근 끝으로 잘라 성공 구간이 프레임 밖으로 안 나가게
+            var track = new VisualElement { name = "reelTrack", pickingMode = PickingMode.Ignore };
             track.style.position = Position.Absolute;
-            track.style.left = track.style.right = 0;
-            track.style.top = 4;
-            track.style.bottom = 4;
-            track.style.backgroundColor = UiKit.CreamI;
-            UiKit.Border(track, 2.5f, WoodD, 8f);
+            track.style.left = ReelTrack.x;
+            track.style.top = ReelTrack.y;
+            track.style.width = ReelTrack.width;
+            track.style.height = ReelTrack.height;
             track.style.overflow = Overflow.Hidden;
-            wrap.Add(track);
-            reelZone = new VisualElement { pickingMode = PickingMode.Ignore };
+            UiKit.Radius(track, ReelTrack.height * 0.5f);
+            reelBox.Add(track);
+            // 게이지 배경(387×43): 가로를 track에 맞추고 세로는 비율대로(넘치는 위아래는 프레임 밑으로)
+            var gauge = DiaryArt.Image("FishingBar/gauge_background", 0f, 0f, ReelTrack.width, name: "reelGauge");
+            gauge.style.top = (ReelTrack.height - ReelTrack.width * 43f / 387f) * 0.5f;
+            track.Add(gauge);
+            reelZone = new VisualElement { name = "reelZone", pickingMode = PickingMode.Ignore };
             reelZone.style.position = Position.Absolute;
             reelZone.style.top = reelZone.style.bottom = 0;
-            reelZone.style.backgroundColor = (Color)new Color32(0x8f, 0xb3, 0x5a, 0xff);
-            reelZone.style.borderLeftWidth = reelZone.style.borderRightWidth = 2;
-            reelZone.style.borderLeftColor = reelZone.style.borderRightColor = (Color)new Color32(0x5e, 0x7f, 0x32, 0xff);
+            var zoneTex = DiaryArt.Tex("FishingBar/success_zone");
+            if (zoneTex != null)
+            {
+                reelZone.style.backgroundImage = Background.FromTexture2D(zoneTex);
+                reelZone.style.backgroundSize = new BackgroundSize(ReelTrack.height * zoneTex.width / zoneTex.height, ReelTrack.height);
+                reelZone.style.backgroundRepeat = new BackgroundRepeat(Repeat.Repeat, Repeat.NoRepeat);
+                reelZone.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left);
+            }
             track.Add(reelZone);
-            reelNeedle = new VisualElement { pickingMode = PickingMode.Ignore };
-            reelNeedle.style.position = Position.Absolute;
-            reelNeedle.style.top = 0;
-            reelNeedle.style.bottom = 0;
-            reelNeedle.style.width = 7;
-            reelNeedle.style.translate = new Translate(Length.Percent(-50), 0);
-            reelNeedle.style.backgroundColor = WoodD;
-            UiKit.Radius(reelNeedle, 3.5f);
-            wrap.Add(reelNeedle);
 
-            var timeBg = new VisualElement { pickingMode = PickingMode.Ignore };
-            timeBg.style.height = 6;
-            timeBg.style.marginTop = 8;
-            timeBg.style.backgroundColor = new Color(0.36f, 0.22f, 0.13f, 0.18f);
-            UiKit.Radius(timeBg, 3f);
-            reelTime = new VisualElement { pickingMode = PickingMode.Ignore };
-            reelTime.style.height = 6;
-            reelTime.style.backgroundColor = Amber;
-            UiKit.Radius(reelTime, 3f);
-            timeBg.Add(reelTime);
-            reelBox.Add(timeBg);
+            // 외곽 프레임(안쪽이 비어 있는 그림)
+            reelBox.Add(DiaryArt.Image("FishingBar/frame_empty", ReelFrame.x, ReelFrame.y, ReelFrame.width, name: "reelFrame"));
+            // 장식: 왼쪽 낚싯대, 오른쪽 뜰채·양동이
+            reelBox.Add(DiaryArt.Image("FishingBar/rod", 19f, 41f, 216f));
+            reelBox.Add(DiaryArt.Image("FishingBar/net", 879f, 54f, 121f));
+            reelBox.Add(DiaryArt.Image("FishingBar/bucket", 866f, 158f, 108f));
+
+            // 찌 커서(50×163): 세로 가운데를 게이지 가운데에
+            float bh = BobberW * 163f / 50f;
+            reelNeedle = DiaryArt.Image("FishingBar/bobber_cursor", ReelTrack.x - BobberW * 0.5f, ReelTrack.center.y - bh * 0.5f, BobberW, name: "reelBobber");
+            reelNeedle.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
+            reelBox.Add(reelNeedle);
             root.Add(reelBox);
         }
 

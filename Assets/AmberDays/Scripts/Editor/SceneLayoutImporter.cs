@@ -270,6 +270,7 @@ namespace AmberDays.EditorTools
                 var floor = Box(room, "Floor", floorCenter + Vector3.down * 0.09f,
                     new Vector3(fl.xMax - fl.xMin + 0.4f, 0.18f, fl.zMax - fl.zMin + 0.4f), floorMat);
                 floor.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                FloorPlanks(room);
                 Box(room, "FloorBase", floorCenter + Vector3.down * 0.25f,
                     new Vector3(fl.xMax - fl.xMin + 0.3f, 0.16f, fl.zMax - fl.zMin + 0.3f), M("stoneD"));
 
@@ -286,14 +287,22 @@ namespace AmberDays.EditorTools
                     {
                         float zc = fl.zMin - t * 0.5f;
                         BuildWallSegments(w.spansX[0], w.spansX[1], WH, holes,
-                            (u0, u1, y0, y1) => Box(wt, "seg", new Vector3((u0 + u1) * 0.5f, (y0 + y1) * 0.5f, zc), new Vector3(u1 - u0, y1 - y0, t), plaster));
+                            (u0, u1, y0, y1) =>
+                            {
+                                Box(wt, "seg", new Vector3((u0 + u1) * 0.5f, (y0 + y1) * 0.5f, zc), new Vector3(u1 - u0, y1 - y0, t), plaster);
+                                WallpaperBack(wt, u0, u1, y0, y1);
+                            });
                         Wainscot(wt, new Vector3(fl.xMin, 0f, fl.zMin), Vector3.right, fl.xMax - fl.xMin, Vector3.forward);
                     }
                     else
                     {
                         float xc = fl.xMax + t * 0.5f;
                         BuildWallSegments(w.spansZ[0], w.spansZ[1], WH, holes,
-                            (u0, u1, y0, y1) => Box(wt, "seg", new Vector3(xc, (y0 + y1) * 0.5f, (u0 + u1) * 0.5f), new Vector3(t, y1 - y0, u1 - u0), plaster));
+                            (u0, u1, y0, y1) =>
+                            {
+                                Box(wt, "seg", new Vector3(xc, (y0 + y1) * 0.5f, (u0 + u1) * 0.5f), new Vector3(t, y1 - y0, u1 - u0), plaster);
+                                WallpaperSide(wt, u0, u1, y0, y1);
+                            });
                         Wainscot(wt, new Vector3(fl.xMax, 0f, fl.zMin), Vector3.forward, fl.zMax - fl.zMin, Vector3.left);
                     }
                 }
@@ -346,6 +355,13 @@ namespace AmberDays.EditorTools
                 var mid = start + along * (len * 0.5f);
                 Vector3 Size(float thick, float h) => along.x != 0 ? new Vector3(len, h, thick) : new Vector3(thick, h, len);
                 Box(g, "Panel", mid + inward * 0.025f + Vector3.up * 0.5f, Size(0.05f, 1.0f), M("wood"));
+                // 프로토타입처럼 0.9 m마다 돋을새김 판(0.7 × 0.6)
+                int n = Mathf.FloorToInt(len / 0.9f);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = start + along * (0.1f + (i + 0.5f) * (len / n)) + inward * 0.06f + Vector3.up * 0.5f;
+                    Box(g, "RaisedPanel", c, along.x != 0 ? new Vector3(0.7f, 0.6f, 0.03f) : new Vector3(0.03f, 0.6f, 0.7f), M("woodM"));
+                }
                 Box(g, "Rail", mid + inward * 0.045f + Vector3.up * 1.02f, Size(0.09f, 0.07f), M("woodD"));
                 Box(g, "Base", mid + inward * 0.035f + Vector3.up * 0.06f, Size(0.07f, 0.12f), M("woodD"));
                 Box(g, "Crown", mid + inward * 0.06f + Vector3.up * (WH - 0.07f), Size(0.12f, 0.1f), M("woodD"));

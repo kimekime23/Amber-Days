@@ -223,10 +223,11 @@ namespace AmberDays.EditorTools
             {
                 switch (id)
                 {
-                    case "rug": RugRect(v, 3.2f, 2.4f); return true;
-                    case "rugBed": RugRect(v, 1.0f, 1.9f); return true;
-                    case "rugRound": RugRound(v, 2.7f); return true;
-                    case "rugCat": RugRound(v, 2.0f); return true;
+                    // 러그는 프로토타입 텍스처(Tex.rug / Tex.round)를 입힌 평면
+                    case "rug": RugQuad(v, 3.2f, 2.4f, false); return true;
+                    case "rugBed": RugQuad(v, 1.0f, 1.9f, false); return true;
+                    case "rugRound": RugQuad(v, 2.7f, 2.7f, true); return true;
+                    case "rugCat": RugQuad(v, 2.0f, 2.0f, true); return true;
                     case "armchair": Armchair(v); return true;
                     case "sidetable": SideTable(v); return true;
                     case "table": Table(v); return true;
@@ -248,44 +249,6 @@ namespace AmberDays.EditorTools
                     case "trunk": Trunk(v); return true;
                 }
                 return false;
-            }
-
-            void RugRect(Transform v, float w, float d)
-            {
-                var border = MHex("rug_border", "#a54f2c");
-                var field = MHex("rug_olive", "#7c7a44");
-                var cream = MHex("rug_cream", "#e9d6b2");
-                Box(v, "Rug", new Vector3(0f, 0.005f, 0f), new Vector3(w, 0.01f, d), border, default, false);
-                Box(v, "RugStripe", new Vector3(0f, 0.0105f, 0f), new Vector3(w - 0.16f, 0.002f, d - 0.16f), cream, default, false);
-                Box(v, "RugInner", new Vector3(0f, 0.012f, 0f), new Vector3(w - 0.24f, 0.003f, d - 0.24f), field, default, false);
-                float s = Mathf.Min(w, d) * 0.42f;
-                Box(v, "Medallion", new Vector3(0f, 0.0145f, 0f), new Vector3(s, 0.002f, s), border, new Vector3(0f, 45f, 0f), false);
-                Box(v, "MedallionCore", new Vector3(0f, 0.016f, 0f), new Vector3(s * 0.5f, 0.002f, s * 0.5f), cream, new Vector3(0f, 45f, 0f), false);
-                // 짧은 변 양끝 술
-                bool alongX = w >= d;
-                float edge = (alongX ? w : d) * 0.5f;
-                float span = alongX ? d : w;
-                foreach (var sgn in new[] { -1f, 1f })
-                    for (float u = -span * 0.5f + 0.06f; u <= span * 0.5f - 0.05f; u += 0.09f)
-                    {
-                        var pos = alongX ? new Vector3(sgn * (edge + 0.04f), 0.004f, u) : new Vector3(u, 0.004f, sgn * (edge + 0.04f));
-                        var size = alongX ? new Vector3(0.08f, 0.006f, 0.025f) : new Vector3(0.025f, 0.006f, 0.08f);
-                        Box(v, "Fringe", pos, size, cream, default, false);
-                    }
-            }
-
-            void RugRound(Transform v, float d)
-            {
-                Cyl(v, "Rug", new Vector3(0f, 0.005f, 0f), d, 0.01f, MHex("rug_round", "#8e4a2c"), default, false);
-                Cyl(v, "RugInner", new Vector3(0f, 0.011f, 0f), d * 0.84f, 0.004f, MHex("rug_cream", "#e9d6b2"), default, false);
-                Cyl(v, "RugBand", new Vector3(0f, 0.013f, 0f), d * 0.66f, 0.004f, M("mapleL"), default, false);
-                Cyl(v, "RugField", new Vector3(0f, 0.015f, 0f), d * 0.58f, 0.004f, MHex("rug_cream", "#e9d6b2"), default, false);
-                Cyl(v, "RugCore", new Vector3(0f, 0.017f, 0f), d * 0.34f, 0.004f, M("olive"), default, false);
-                for (int i = 0; i < 8; i++)
-                {
-                    float a = i * Mathf.PI / 4f;
-                    Cyl(v, "RugDot", new Vector3(Mathf.Cos(a) * d * 0.245f, 0.018f, Mathf.Sin(a) * d * 0.245f), d * 0.06f, 0.004f, M("mapleD"), default, false);
-                }
             }
 
             /// <summary>ornate_floral_armchair: 꽃무늬 천 + 조각 원목 테, 날개 등받이. 앉는 면 0.52, 정면 +Z.</summary>
@@ -697,6 +660,7 @@ namespace AmberDays.EditorTools
                     CylW(v, "FaucetTap", new Vector3(2.85f + dx, 0.97f, -4.9f), 0.045f, 0.05f, brass);
                 // 벽 타일: 크림 바탕 + 줄눈
                 BoxW(v, "Backsplash", new Vector3(3.75f, 1.27f, -4.985f), new Vector3(4.4f, 0.72f, 0.02f), MHex("tile", "#f3ead6"), false);
+                KitchenTiles(v, new Vector3(3.75f, 1.27f, -4.985f), 4.4f, 0.72f);
                 var grout = MHex("tile_grout", "#d8c8ab");
                 for (int r = 1; r < 4; r++)
                     BoxW(v, "Grout", new Vector3(3.75f, 0.91f + r * 0.18f, -4.973f), new Vector3(4.4f, 0.008f, 0.004f), grout, false);

@@ -14,6 +14,7 @@ namespace AmberDays.EditorTools
     /// - Capture(): 다시 만들기 직전, 지금 씬 가구 중 "만들 때 위치"(built_poses.json)와 다른 것을 manual_poses.json에 기록
     ///   (built_poses가 없으면 FurnitureInstance.defaultPosition과 비교)
     /// - Apply(): 다시 만든 뒤, 만들어진 위치를 built_poses.json에 적고 manual_poses.json 위치로 옮김
+    /// 가구 안의 모델(Visual)만 옮긴 경우도 그 자리를 가구 위치로 기억(좌석·충돌이 모델과 어긋나지 않게).
     /// 가구를 처음 위치로 돌려놓으면 다음 Capture 때 목록에서 빠짐. 좌석·소품·고양이 잠자리는 가구 자식이라 같이 움직임.
     /// </summary>
     public static class ManualPoseKeeper
@@ -70,7 +71,10 @@ namespace AmberDays.EditorTools
             var manual = new Dictionary<string, Pose>();
             foreach (var f in furn)
             {
-                var now = PoseOf(f.transform);
+                // 모델(Visual)만 옮겼으면 그 위치를 가구 전체 위치로 봄 → 다시 만들면 좌석·충돌도 모델을 따라감
+                var v = f.visualRoot;
+                bool visualMoved = v != null && (v.localPosition.sqrMagnitude > PosEps * PosEps || Quaternion.Angle(v.localRotation, Quaternion.identity) > YawEps);
+                var now = PoseOf(visualMoved ? v : f.transform);
                 var baseline = built.TryGetValue(f.id, out var b) ? b
                     : new Pose { x = f.defaultPosition.x, z = f.defaultPosition.z, yaw = Mathf.Repeat(f.defaultYawDeg, 360f) };
                 if (!Same(now, baseline)) manual[f.id] = now;

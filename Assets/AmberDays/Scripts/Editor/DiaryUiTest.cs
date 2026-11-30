@@ -111,7 +111,7 @@ namespace AmberDays.EditorTools
                 var root = hud.GetComponent<UIDocument>().rootVisualElement;
                 var bar = root.Q("tools");
                 var names = bar != null ? string.Join(",", bar.Children().Select(c => c.name)) : "(없음)";
-                Record(bar != null && root.Q("bPhoto") != null && root.Q("bEdit") != null && root.Q("bTime") != null && bar.IndexOf(root.Q("bPhoto")) == 0,
+                Record(bar != null && root.Q("bPhoto") != null && root.Q("bEdit") != null && root.Q("bTime") == null && bar.IndexOf(root.Q("bPhoto")) == 0,
                     $"오른쪽 위 아이콘 줄: {names}");
                 yield return Shot("0_cottage_hud");
                 yield return ThemeShot("0c_sky_moon", World.SeasonLook.Sky.MoonNight, World.SeasonLook.Ground.Autumn);

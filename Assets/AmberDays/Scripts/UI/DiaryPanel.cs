@@ -364,7 +364,8 @@ namespace AmberDays.UI
             input.style.backgroundColor = Color.clear;
             UiKit.Border(input, 0f, Color.clear);
             // Gaegu는 같은 크기에서 글자가 작아 보여 키움
-            input.style.fontSize = UiFonts.HasHand ? 24 : 19;
+            input.style.fontSize = UiFonts.HasHand ? 28 : 19;
+            if (UiFonts.HasHand) input.style.letterSpacing = UiFonts.HandSpacing(28f);
             input.style.color = UiKit.Cocoa;
             input.style.unityTextAlign = TextAnchor.UpperLeft;
             input.style.whiteSpace = WhiteSpace.Normal;
@@ -922,8 +923,8 @@ namespace AmberDays.UI
                 tag.style.marginRight = 6;
                 tag.style.marginBottom = 6;
                 tag.style.rotate = new Rotate(tilt[i % 4]);
-                var note = UiKit.Text(msg + (n > 1 ? $" ×{n}" : ""), UiFonts.HasHand ? 18f : 14f, UiKit.Cocoa);
-                UiFonts.ApplyHand(note); // 테이프에 손으로 적은 메모처럼
+                var note = UiKit.Text(msg + (n > 1 ? $" ×{n}" : ""), 14f, UiKit.Cocoa);
+                UiFonts.ApplyHand(note, 21f); // 테이프에 손으로 적은 메모처럼
                 tag.Add(note);
                 stampList.Add(tag);
             }

@@ -118,6 +118,15 @@ namespace AmberDays.EditorTools
                     $"오른쪽 위 아이콘 줄: {names}");
                 yield return Shot("0_cottage_hud");
 
+                // 하단 상호작용 안내(종이 태그) 모양 확인용: 플레이어 안내 갱신을 잠깐 멈추고 직접 띄움
+                var interactor = FindFirstObjectByType<AmberDays.Interaction.PlayerInteractor>();
+                if (interactor != null) interactor.enabled = false;
+                HudView.SetPrompt(new AmberDays.Interaction.Prompt("고양이 쓰다듬기"), true, null);
+                yield return new WaitForSeconds(0.4f);
+                yield return Shot("0b_prompt");
+                HudView.SetPrompt(null, false, null);
+                if (interactor != null) interactor.enabled = true;
+
                 // 사진 찍기
                 int n0 = Photos().Count;
                 FindFirstObjectByType<PhotoCamera>().Snap();

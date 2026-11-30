@@ -45,11 +45,21 @@ namespace AmberDays.UI
         }
         static bool? hasHand;
 
-        public static void ApplyHand(VisualElement e)
+        /// <summary>손글씨 글꼴을 입힘. size를 주면 글자 크기와 자간도 맞춤.</summary>
+        public static void ApplyHand(VisualElement e, float size = 0f)
         {
             var f = Hand;
-            if (f != null) e.style.unityFontDefinition = FontDefinition.FromSDFFont(f);
+            if (f == null) return;
+            e.style.unityFontDefinition = FontDefinition.FromSDFFont(f);
+            if (size > 0f && HasHand)
+            {
+                e.style.fontSize = size;
+                e.style.letterSpacing = HandSpacing(size);
+            }
         }
+
+        /// <summary>Gaegu 한글은 글자가 자리보다 작아 띄엄띄엄 보임 → 크기의 20%만큼 자간을 좁힘.</summary>
+        public static float HandSpacing(float size) => -0.2f * size;
 
         static FontAsset System()
         {

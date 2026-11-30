@@ -54,6 +54,13 @@ namespace AmberDays.EditorTools
             Object.FindObjectsByType<FurnitureInstance>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(f => !string.IsNullOrEmpty(f.id)).ToArray();
 
+        /// <summary>배치 모드 점검용: 오두막 씬을 열어 기억할 가구 목록만 적음(방을 다시 만들지 않음).</summary>
+        public static void CaptureBatch()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(AmberDaysProjectSetup.ScenePath);
+            Capture();
+        }
+
         /// <summary>다시 만들기 직전에 호출. 씬에 방이 없으면 기존 기록을 그대로 둠.</summary>
         public static void Capture()
         {

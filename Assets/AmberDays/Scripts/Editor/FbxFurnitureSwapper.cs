@@ -40,7 +40,9 @@ namespace AmberDays.EditorTools
         {
             if (!SceneLayoutImporter.EnsureCottageOpen()) return;
             var scene = EditorSceneManager.GetActiveScene();
+            ManualPoseKeeper.Capture();
             SceneLayoutImporter.Build(); // 임시 모델은 JSON에서 그대로 다시 만들어짐
+            ManualPoseKeeper.Apply();    // 손으로 옮긴 가구는 그 자리로
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[AmberDays] 임시 모델로 되돌림");
@@ -56,9 +58,13 @@ namespace AmberDays.EditorTools
 
         public static void Swap()
         {
+            ManualPoseKeeper.Capture();
             SceneLayoutImporter.Build();
             var s = new Session();
             s.Run();
+            // 위치 보정·벽 붙이기까지 끝난 뒤에 손으로 옮긴 가구를 그 자리로
+            int kept = ManualPoseKeeper.Apply();
+            if (kept > 0) s.Notes.Add($"손으로 옮긴 가구 {kept}개는 그 위치 유지({ManualPoseKeeper.ManualPath})");
             File.WriteAllText(ReportPath, s.Report(), new UTF8Encoding(false));
             AssetDatabase.ImportAsset(ReportPath);
             Debug.Log($"[AmberDays] FBX 교체 완료: 교체 {s.Swapped.Count}, 유지 {s.Kept.Count}, 보류(ask) {s.Asked.Count}, 경고 {s.Warnings.Count} → {ReportPath}");

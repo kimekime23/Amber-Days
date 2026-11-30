@@ -29,7 +29,9 @@ namespace AmberDays.EditorTools
         public static void BuildMenu()
         {
             if (!EnsureCottageOpen()) return;
+            ManualPoseKeeper.Capture();
             var root = Build();
+            ManualPoseKeeper.Apply();
             EditorSceneManager.MarkSceneDirty(root.scene);
             EditorSceneManager.SaveScene(root.scene);
             Selection.activeGameObject = root;
@@ -39,7 +41,9 @@ namespace AmberDays.EditorTools
         public static void BuildBatch()
         {
             var scene = EditorSceneManager.OpenScene(AmberDaysProjectSetup.ScenePath, OpenSceneMode.Single);
+            ManualPoseKeeper.Capture();
             Build();
+            ManualPoseKeeper.Apply();
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
         }

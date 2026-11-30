@@ -24,12 +24,7 @@ namespace AmberDays.UI
         public static FontAsset ResolveFont(FontAsset preferred)
         {
             if (preferred != null) return preferred;
-            foreach (var family in new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR" })
-            {
-                var f = FontAsset.CreateFontAsset(family, "Regular");
-                if (f != null) return f;
-            }
-            return null;
+            return UiFonts.Main; // Jua(없으면 맑은 고딕)
         }
 
         /// <summary>오른쪽 위 아이콘 줄. 없으면 만듦(호숫가처럼 이 컴포넌트가 없는 씬에서도 PhotoCamera가 씀).</summary>

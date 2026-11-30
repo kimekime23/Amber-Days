@@ -291,6 +291,7 @@ namespace AmberDays.UI
                 savedLabel.text = "쓰는 중…";
             });
             left.Add(text);
+            UiFonts.ApplyHand(text); // 일기 글은 손글씨(Gaegu)
             // TextField 안쪽 입력 칸을 종이처럼(투명 바탕)
             text.RegisterCallback<GeometryChangedEvent>(_ => StyleInput());
             savedLabel = UiKit.Text("", 13f, UiKit.Muted);
@@ -362,7 +363,8 @@ namespace AmberDays.UI
             if (input == null) return;
             input.style.backgroundColor = Color.clear;
             UiKit.Border(input, 0f, Color.clear);
-            input.style.fontSize = 19;
+            // Gaegu는 같은 크기에서 글자가 작아 보여 키움
+            input.style.fontSize = UiFonts.HasHand ? 24 : 19;
             input.style.color = UiKit.Cocoa;
             input.style.unityTextAlign = TextAnchor.UpperLeft;
             input.style.whiteSpace = WhiteSpace.Normal;
@@ -920,7 +922,9 @@ namespace AmberDays.UI
                 tag.style.marginRight = 6;
                 tag.style.marginBottom = 6;
                 tag.style.rotate = new Rotate(tilt[i % 4]);
-                tag.Add(UiKit.Text(msg + (n > 1 ? $" ×{n}" : ""), 14f, UiKit.Cocoa));
+                var note = UiKit.Text(msg + (n > 1 ? $" ×{n}" : ""), UiFonts.HasHand ? 18f : 14f, UiKit.Cocoa);
+                UiFonts.ApplyHand(note); // 테이프에 손으로 적은 메모처럼
+                tag.Add(note);
                 stampList.Add(tag);
             }
 

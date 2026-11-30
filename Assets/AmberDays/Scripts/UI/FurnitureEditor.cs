@@ -292,7 +292,7 @@ namespace AmberDays.UI
             var L = SaveService.LoadLayout();
             if (L.Count == 0) return;
             var b = CollisionWorld.Bounds;
-            foreach (var f in FindObjectsByType<FurnitureInstance>(FindObjectsInactive.Exclude))
+            foreach (var f in FindObjectsByType<FurnitureInstance>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (!f.movable || !L.TryGetValue(f.id, out var v) || v == null || v.Length != 3) continue;
                 if (v.Any(n => float.IsNaN(n) || float.IsInfinity(n))) continue;

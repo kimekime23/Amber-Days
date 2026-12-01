@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -100,8 +100,16 @@ namespace AmberDays.UI
             frame.Add(stage);
             overlay.RegisterCallback<GeometryChangedEvent>(_ => FitStage());
 
-            BuildBinder();
-            BuildDrawer();
+            if (NewUi.On)
+            {
+                BuildJournal();
+                BuildJournalDrawer();
+            }
+            else
+            {
+                BuildBinder();
+                BuildDrawer();
+            }
 
             // 끌고 있는 것은 무대 안(같은 배율)에서 움직여 놓았을 때와 크기가 같게
             dragLayer = new VisualElement { name = "drag", pickingMode = PickingMode.Ignore };
@@ -185,7 +193,12 @@ namespace AmberDays.UI
             p.style.height = r.height; // r은 종이 그림 비율(322:348, 330:348)에 맞춘 크기
             var t = DiaryArt.Tex(file);
             if (t != null) p.style.backgroundImage = Background.FromTexture2D(t);
+            return PageLayers(p, index);
+        }
 
+        /// <summary>쪽 요소에 내용(content) → 가장자리 장식(ornaments) → 붙인 것(deco) 레이어를 붙임.</summary>
+        VisualElement PageLayers(VisualElement p, int index)
+        {
             var content = new VisualElement { name = "content", pickingMode = PickingMode.Ignore };
             content.style.position = Position.Absolute;
             content.style.left = content.style.right = content.style.top = content.style.bottom = 0;
@@ -253,6 +266,141 @@ namespace AmberDays.UI
             orn.Add(DiaryArt.Image("lace_corner", 352f, 420f, 262f));
             orn.Add(DiaryArt.Image("maple_leaf", 428f, 486f, 152f, 12f));
             orn.Add(DiaryArt.Image("masking_tape", 500f, 436f, 72f, 8f)); // 인덱스 탭과 겹치지 않게 종이 안쪽
+        }
+
+        // ------------------------------------------------------------ 수채화 책(신규 스타일, JournalBook — 물고기 도감과 같은 틀)
+
+        JournalBook book;
+        static readonly HudIcons.Shape[] TabIcons = { HudIcons.Star, HudIcons.Camera, HudIcons.Brush, HudIcons.Pages };
+        // 스티커는 시트의 별 탭 그대로, 나머지는 빈 탭 + 기존 HUD 아이콘 모양(흰 선)
+        static readonly (string file, bool icon)[] TabArt = { ("tab_star", false), ("tab_leaf_blank", true), ("tab_paw_blank", true), ("tab_fish_blank", true) };
+        static readonly float[] JournalTabY = { 120f, 222f, 324f, 426f };
+
+        void BuildJournal()
+        {
+            book = new JournalBook(stage, 20f, 76f, 1300f, "binder", Close);
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                var (id, title, _, _) = Tabs[i];
+                int idx = i;
+                tabEls.Add(book.AddTab("tab_" + id, TabArt[i].file, JournalTabY[i], title, () => ToggleTab(idx), TabArt[i].icon ? TabIcons[i] : null));
+            }
+            var left = PageLayers(book.pageL, 0);
+            var right = PageLayers(book.pageR, 1);
+
+            // 왼쪽: 일기 글(점선 안쪽, 아래 모서리 장식을 피함)
+            text = new TextField { multiline = true, name = "diaryText" };
+            text.style.position = Position.Absolute;
+            text.style.left = 50;
+            text.style.right = 40;
+            text.style.top = 46;
+            text.style.bottom = 120;
+            text.style.whiteSpace = WhiteSpace.Normal;
+            text.style.marginLeft = text.style.marginRight = text.style.marginTop = text.style.marginBottom = 0;
+            text.RegisterValueChangedCallback(_ => saveAt = Time.unscaledTime + 0.4f);
+            left.Q("content").Add(text);
+            UiFonts.ApplyHand(text);
+            text.RegisterCallback<GeometryChangedEvent>(_ => StyleInput());
+
+            // 가장자리 장식: 각 쪽의 바깥 아래 모서리 + 위쪽 마스킹테이프(가운데는 붙이는 자리로 비워 둠)
+            float pw = book.pageL.style.width.value.value, ph = book.pageL.style.height.value.value;
+            var ornL = left.Q("ornaments");
+            ornL.Add(JournalBook.At(DiaryArt.Image(JournalBook.F("corner_left"), 0f, 0f, 150f, name: "cornerL"), 4f, ph - 146f));
+            ornL.Add(DiaryArt.Image(JournalBook.F("tape_gingham_yellow"), 8f, 2f, 118f, -32f, "tapeL"));
+            float rw = book.pageR.style.width.value.value, rh = book.pageR.style.height.value.value;
+            var ornR = right.Q("ornaments");
+            ornR.Add(JournalBook.At(DiaryArt.Image(JournalBook.F("corner_right"), 0f, 0f, 150f, name: "cornerR"), rw - 154f, rh - 144f));
+            ornR.Add(DiaryArt.Image(JournalBook.F("tape_plain_green"), rw - 122f, 4f, 110f, 34f, "tapeR"));
+            ornR.Add(DiaryArt.Image(JournalBook.F("sticker_berry"), 26f, 22f, 60f, -12f, "berryR"));
+
+            // 지난 날을 보는 중이면: 왼쪽 쪽 아래 오른쪽에 꼬리표(누르면 오늘로)
+            const float TagW = 300f;
+            pastTag = DiaryArt.Image(JournalBook.F("panel_tag"), 0f, 0f, TagW, -3f, "pastTag");
+            pastTag.style.left = StyleKeyword.Auto;
+            pastTag.style.top = StyleKeyword.Auto;
+            pastTag.style.right = 18;
+            pastTag.style.bottom = 30;
+            pastTag.pickingMode = PickingMode.Position;
+            pastTag.style.justifyContent = Justify.Center;
+            pastTag.style.paddingLeft = TagW * 62f / 378f; // 끈 구멍 오른쪽부터
+            pastTag.style.paddingRight = 12;
+            pastLabel = JournalBook.Text("", 15f, JournalBook.Ink);
+            UiFonts.ApplyHand(pastLabel, 17f);
+            pastLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            pastLabel.style.whiteSpace = WhiteSpace.NoWrap;
+            pastTag.Add(pastLabel);
+            pastTag.AddManipulator(new Clickable(() => { FlushText(); cur = SaveService.TodayKey; Render(); }));
+            left.Add(pastTag);
+        }
+
+        void BuildJournalDrawer()
+        {
+            // 서랍: 라벨 판을 세로로 늘인 그림(점선 주기대로 늘려 찌그러지지 않음). 위 왕관(단풍) 아래에 제목
+            const float W = 300f;
+            drawer = DiaryArt.Image(JournalBook.F("panel_label_tall"), 1394f, 118f, W, name: "drawer");
+            drawer.pickingMode = PickingMode.Position;
+            drawer.style.display = DisplayStyle.None;
+            stage.Add(drawer);
+
+            drawerIcon = new VisualElement { name = "drawerIcon", pickingMode = PickingMode.Ignore };
+            JournalBook.At(drawerIcon, 0f, 54f, 26f, 26f);
+            drawer.Add(drawerIcon);
+            drawerTitle = JournalBook.Text("", 23f, JournalBook.Ink);
+            drawerTitle.style.position = Position.Absolute;
+            drawerTitle.style.top = 50;
+            drawer.Add(drawerTitle);
+
+            var x = new VisualElement { name = "drawerClose", tooltip = "닫기", pickingMode = PickingMode.Position };
+            JournalBook.At(x, W - 58f, 40f, 36f, 36f);
+            var xt = NewUi.Tex("icon_close");
+            if (xt != null) { x.style.backgroundImage = Background.FromTexture2D(xt); x.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain); }
+            x.AddManipulator(new Clickable(() => { if (openTab >= 0) ToggleTab(openTab); }));
+            drawer.Add(x);
+
+            drawerBody = new ScrollView(ScrollViewMode.Vertical) { name = "drawerBody" };
+            drawerBody.style.position = Position.Absolute;
+            drawerBody.style.left = 22;
+            drawerBody.style.right = 22;
+            drawerBody.style.top = 98;
+            drawerBody.style.bottom = 64;
+            drawerBody.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            drawerBody.verticalScrollerVisibility = ScrollerVisibility.Auto;
+            var cc = drawerBody.contentContainer;
+            cc.style.flexDirection = FlexDirection.Row;
+            cc.style.flexWrap = Wrap.Wrap;
+            cc.style.justifyContent = Justify.FlexStart;
+            cc.style.paddingLeft = 2;
+            drawer.Add(drawerBody);
+
+            drawerHint = JournalBook.Text("", 15f, JournalBook.InkMuted);
+            drawerHint.style.position = Position.Absolute;
+            drawerHint.style.left = drawerHint.style.right = 0;
+            drawerHint.style.bottom = 30;
+            drawerHint.style.unityTextAlign = TextAnchor.MiddleCenter;
+            drawer.Add(drawerHint);
+        }
+
+        /// <summary>서랍 머리: 탭 아이콘(갈색 선) + 제목을 가운데에.</summary>
+        void JournalDrawerHead(int tab)
+        {
+            var shape = TabIcons[tab];
+            drawerIcon.generateVisualContent = ctx =>
+            {
+                var p = ctx.painter2D;
+                float s = ctx.visualElement.contentRect.width / 32f;
+                p.lineCap = LineCap.Round;
+                p.lineJoin = LineJoin.Round;
+                p.strokeColor = p.fillColor = JournalBook.Ink;
+                p.lineWidth = 3f * s;
+                shape(p, (x, y) => new Vector2(x, y) * s, s);
+            };
+            drawerIcon.MarkDirtyRepaint();
+            drawerTitle.text = Tabs[tab].title;
+            // 제목 폭에 맞춰 아이콘+글씨 묶음을 가운데로(글씨 폭은 대략 글자 수 × 크기)
+            float tw = Tabs[tab].title.Length * 23f, total = 26f + 8f + tw;
+            float x0 = (300f - total) * 0.5f;
+            drawerIcon.style.left = x0;
+            drawerTitle.style.left = x0 + 34f;
         }
 
         void StyleInput()
@@ -328,7 +476,11 @@ namespace AmberDays.UI
         {
             openTab = openTab == i ? -1 : i;
             // 고른 탭은 바깥으로 살짝 빠져나옴
-            for (int k = 0; k < tabEls.Count; k++) tabEls[k].style.left = TabX + (k == openTab ? 9f : 0f);
+            for (int k = 0; k < tabEls.Count; k++)
+            {
+                if (book != null) book.SetTabOpen(tabEls[k], k == openTab);
+                else tabEls[k].style.left = TabX + (k == openTab ? 9f : 0f);
+            }
             drawer.style.display = openTab >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (openTab >= 0) FillDrawer();
         }
@@ -338,11 +490,15 @@ namespace AmberDays.UI
             if (openTab < 0) return;
             var (id, title, _, hint) = Tabs[openTab];
             // 탭별 패널 아이콘: 받은 에셋에는 별(panel_star)만 있음 → 사진·그림·지난 기록은 아이콘 없이 글씨만(에셋 오면 PanelIcons에 추가)
-            var icon = PanelIcons[openTab];
-            drawerIcon.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
-            if (icon != null) DiaryArt.Fit(drawerIcon, icon, 38f);
-            drawerTitle.style.left = icon != null ? 66 : 24;
-            drawerTitle.text = title;
+            if (book != null) JournalDrawerHead(openTab);
+            else
+            {
+                var icon = PanelIcons[openTab];
+                drawerIcon.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
+                if (icon != null) DiaryArt.Fit(drawerIcon, icon, 38f);
+                drawerTitle.style.left = icon != null ? 66 : 24;
+                drawerTitle.text = title;
+            }
             drawerHint.text = hint;
             drawerBody.Clear();
             drawerBody.scrollOffset = Vector2.zero;
@@ -405,8 +561,10 @@ namespace AmberDays.UI
                     {
                         var key = k;
                         var label = key == SaveService.TodayKey ? "오늘로" : Format(k);
-                        var b = UiKit.Button(label, () => { FlushText(); cur = key; Render(); }, fontSize: 15f);
-                        b.style.width = 200;
+                        Action go = () => { FlushText(); cur = key; Render(); };
+                        var b = book != null ? NewUi.Button(label, go, "confirm", false, 40f, 16f) : UiKit.Button(label, go, fontSize: 15f);
+                        b.style.width = book != null ? 230 : 200;
+                        if (book != null) b.style.marginBottom = 4;
                         drawerBody.Add(b);
                     }
                     break;
@@ -447,8 +605,27 @@ namespace AmberDays.UI
         VisualElement MakeItem(SaveService.DiaryItem item)
         {
             VisualElement el;
-            switch (item.kind)
+            string kind = book != null && (item.kind == "photo" || item.kind == "painting") ? "j_" + item.kind : item.kind;
+            switch (kind)
             {
+                case "j_photo":
+                {
+                    // 수채화 사진 틀(테이프 포함) 창 뒤에 사진
+                    el = JournalBook.PhotoFrame(190f, out var win);
+                    SetImage(win, "photo", item.id);
+                    break;
+                }
+                case "j_painting":
+                {
+                    // 테이프 붙은 메모지 안쪽 점선 칸에 그림. 종이 = 그림 px (9,30) 182×166, 점선 안쪽 14px
+                    const float W = 184f, k = W / 200f;
+                    el = new VisualElement();
+                    DiaryArt.Fit(el, JournalBook.F("note_taped"), W);
+                    var img = JournalBook.At(new VisualElement { pickingMode = PickingMode.Ignore }, 23f * k, 44f * k, 154f * k, 138f * k);
+                    SetImage(img, "painting", item.id);
+                    el.Add(img);
+                    break;
+                }
                 case "photo":
                 {
                     el = new VisualElement();

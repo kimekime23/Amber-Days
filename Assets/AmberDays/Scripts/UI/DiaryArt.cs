@@ -67,8 +67,16 @@ namespace AmberDays.UI
             Fit(e, file, a >= 1f ? maxSide : maxSide * a);
         }
 
+        /// <summary>신규 스타일(NewUi.On)에서 수채화 시트 스티커로 바꿔 그리는 것(id·저장 데이터는 그대로).</summary>
+        static readonly Dictionary<string, string> JournalStickers = new Dictionary<string, string>
+        {
+            { "maple", "Journal/sticker_maple" }, { "ginkgo", "Journal/sticker_ginkgo" }, { "paw", "Journal/sticker_paw" },
+            { "cat", "Journal/sticker_cat" }, { "leaf", "Journal/sticker_leaf" },
+        };
+
         public static string StickerFile(string id)
         {
+            if (NewUi.On && JournalStickers.TryGetValue(id, out var j)) return j;
             foreach (var s in Stickers) if (s.id == id) return s.file;
             return null;
         }

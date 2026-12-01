@@ -8,7 +8,8 @@ namespace AmberDays.UI
     /// <summary>
     /// 신규 UI 스타일(시험 적용). 시트에서 분리한 PNG(Resources/UI/Common)를 9-slice로 써서 버튼·알림·패널을 만듦.
     /// 글자는 모두 Unity 텍스트. 기존 스타일 코드는 그대로 두고 On이 꺼지면 예전 모양으로 돌아감(디버그 창 "UI 스타일" 버튼).
-    /// 적용 범위: 오른쪽 위 HUD 아이콘, 하단 상호작용 안내, 알림(토스트), 가구 배치 바, 낚시 결과 팝업. 다이어리·물고기 도감은 예전 그대로.
+    /// 적용 범위: 오른쪽 위 HUD 아이콘, 하단 상호작용 안내, 알림(토스트), 가구 배치 바, 낚시 결과 팝업,
+    /// 다이어리·물고기 도감(수채화 책 틀 JournalBook, Resources/UI/Journal).
     /// </summary>
     public static class NewUi
     {

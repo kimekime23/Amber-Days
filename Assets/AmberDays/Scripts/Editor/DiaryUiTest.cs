@@ -239,6 +239,13 @@ namespace AmberDays.EditorTools
                 yield return Shot("3_diary_scrap");
                 yield return Tab(diary, 3);
                 yield return Shot("4_drawer_past");
+                yield return Tab(diary, 3); // 서랍 닫기
+                // 지난 날 보기(왼쪽 아래 "오늘로" 꼬리표) 모습
+                typeof(DiaryPanel).GetField("cur", Priv).SetValue(diary, DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd"));
+                typeof(DiaryPanel).GetMethod("Render", Priv).Invoke(diary, null);
+                yield return null;
+                Record(root.Q("pastTag").resolvedStyle.display == DisplayStyle.Flex, "지난 날 보기: 오늘로 꼬리표");
+                yield return Shot("4b_diary_past_day");
                 diary.Close();
                 yield return new WaitForSeconds(0.5f);
             }

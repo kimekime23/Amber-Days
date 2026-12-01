@@ -1,4 +1,4 @@
-using AmberDays.Interaction;
+﻿using AmberDays.Interaction;
 using AmberDays.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -52,6 +52,12 @@ namespace AmberDays.UI
             stage.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(50));
             overlay.Add(stage);
             overlay.RegisterCallback<GeometryChangedEvent>(_ => FitStage());
+            placed = false;
+            if (NewUi.On)
+            {
+                BuildJournal();
+                return;
+            }
 
             // 인덱스 탭(표지 오른쪽 밑에서 나옴). 지금 데이터가 있는 건 물고기뿐이라 물고기 탭만 고른 상태로 빠져나와 있음
             AddTab("FishCodex/tab_fish", 95f, 124f, "물고기", true);
@@ -75,7 +81,117 @@ namespace AmberDays.UI
             close.pickingMode = PickingMode.Position;
             close.AddManipulator(new Clickable(Close));
             stage.Add(close);
-            placed = false;
+        }
+
+        // ------------------------------------------------------------ 수채화 책(신규 스타일, JournalBook — 다이어리와 같은 틀)
+
+        JournalBook book;
+        const float JSlot = 132f;
+
+        void BuildJournal()
+        {
+            book = new JournalBook(stage, 60f, 8f, 1240f, "dexBoard", Close);
+            book.close.name = "dexClose";
+            // 탭: 데이터가 있는 건 물고기뿐이라 물고기 탭만 고른 상태(빠져나옴), 나머지는 장식
+            var fishTab = book.AddTab("dexTab_fish", "tab_fish", 110f, "물고기", null);
+            book.SetTabOpen(fishTab, true);
+            book.AddTab("dexTab_leaf", "tab_leaf", 212f, null, null);
+            book.AddTab("dexTab_paw", "tab_paw", 314f, null, null);
+            book.AddTab("dexTab_star", "tab_star", 416f, null, null);
+            book.pageL.name = "dexPageL";
+            book.pageR.name = "dexPageR";
+            BuildJournalLeft(book.pageL);
+            BuildJournalRight(book.pageR);
+        }
+
+        static float W(VisualElement e) => e.style.width.value.value;
+        static float H(VisualElement e) => e.style.height.value.value;
+
+        void BuildJournalLeft(VisualElement page)
+        {
+            float pw = W(page), ph = H(page);
+            // 제목 띠(둥근 라벨) + 글씨
+            var band = DiaryArt.Image(JournalBook.F("panel_pill"), (pw - 330f) * 0.5f, 20f, 330f, name: "dexTitle");
+            band.style.justifyContent = Justify.Center;
+            var title = JournalBook.Text("물고기 도감", 28f, Ink);
+            title.style.unityTextAlign = TextAnchor.MiddleCenter;
+            title.style.marginBottom = 4;
+            band.Add(title);
+            page.Add(band);
+            page.Add(DiaryArt.Image(JournalBook.F("sticker_maple"), (pw + 330f) * 0.5f - 40f, 4f, 56f, 18f));
+
+            summary = JournalBook.Text("", 18f, Ink);
+            JournalBook.At(summary, 0f, 112f);
+            summary.style.right = 0;
+            summary.style.unityTextAlign = TextAnchor.MiddleCenter;
+            page.Add(summary);
+
+            grid = new VisualElement { name = "dexGrid", pickingMode = PickingMode.Ignore };
+            grid.style.position = Position.Absolute;
+            grid.style.left = grid.style.top = grid.style.right = grid.style.bottom = 0;
+            page.Add(grid);
+
+            // 아래 모서리 장식(왼쪽) + 안내
+            page.Add(JournalBook.At(DiaryArt.Image(JournalBook.F("corner_left"), 0f, 0f, 112f), 2f, ph - 108f));
+            var hint = JournalBook.Text("부두 끝에서 E로 낚싯대를 던져요\n입질이 오면 A·D로 초록칸을 물고기에 맞춰요", 14f, JournalBook.InkMuted);
+            JournalBook.At(hint, 112f, ph - 82f);
+            hint.style.right = 30;
+            hint.style.whiteSpace = WhiteSpace.Normal;
+            hint.style.unityTextAlign = TextAnchor.MiddleCenter;
+            page.Add(hint);
+        }
+
+        void BuildJournalRight(VisualElement page)
+        {
+            float pw = W(page);
+            // 사진 틀(폴라로이드) 창 뒤에 물속 색 + 물고기 그림
+            var frame = JournalBook.At(JournalBook.PhotoFrame(258f, out var water), 34f, 22f);
+            frame.name = "dexPhoto";
+            frame.style.rotate = new Rotate(-3f);
+            water.style.backgroundColor = (Color)new Color32(0xcf, 0xe2, 0xdf, 0xff);
+            sceneFishHolder = JournalBook.At(new VisualElement { pickingMode = PickingMode.Ignore }, 0f, 0f);
+            sceneFishHolder.style.left = sceneFishHolder.style.right = sceneFishHolder.style.top = sceneFishHolder.style.bottom = 0;
+            sceneFishHolder.style.alignItems = Align.Center;
+            sceneFishHolder.style.justifyContent = Justify.Center;
+            water.Add(sceneFishHolder);
+            page.Add(frame);
+
+            // 이름 꼬리표(오른쪽 위, 사진에 살짝 걸침) + 한 줄 소개
+            const float TW = 270f;
+            var tag = DiaryArt.Image(JournalBook.F("panel_tag"), pw - TW - 18f, 64f, TW, 4f, "dexNameTag");
+            tag.style.justifyContent = Justify.Center;
+            tag.style.paddingLeft = TW * 52f / 378f;
+            sceneName = JournalBook.Text("", 24f, Ink);
+            sceneName.style.unityTextAlign = TextAnchor.MiddleCenter;
+            sceneName.style.marginBottom = 3;
+            tag.Add(sceneName);
+            page.Add(tag);
+            sceneNote = JournalBook.Text("", 17f, JournalBook.InkMuted);
+            JournalBook.At(sceneNote, pw - TW - 6f, 176f, TW - 10f);
+            sceneNote.style.whiteSpace = WhiteSpace.Normal;
+            sceneNote.style.unityTextAlign = TextAnchor.MiddleCenter;
+            page.Add(sceneNote);
+            page.Add(DiaryArt.Image(JournalBook.F("sticker_berry"), pw - 92f, 200f, 60f, 12f));
+
+            // 정보 판(왕관 달린 라벨): 줄마다 작은 스티커 + 손글씨
+            const float LW = 400f, lk = LW / 408f; // 세로 268: 쪽(565) 안에 들어가게
+            var info = DiaryArt.Image(JournalBook.F("panel_label"), (pw - LW) * 0.5f, 288f, LW, name: "dexDetail");
+            page.Add(info);
+            string[] bullets = { "sticker_leaf", "sticker_maple", "sticker_ginkgo", "sticker_paw" };
+            Label Row(int i)
+            {
+                float y = 80f * lk + i * 42f; // 위 왕관(단풍) 아래부터
+                info.Add(DiaryArt.Image(JournalBook.F(bullets[i]), 44f * lk, y + 4f, 26f));
+                var l = JournalBook.Text("", 20f, Ink);
+                JournalBook.At(l, 44f * lk + 40f, y - 2f, LW - 44f * lk - 80f);
+                UiFonts.ApplyHand(l, 26f);
+                info.Add(l);
+                return l;
+            }
+            rowSize = Row(0);
+            rowPlace = Row(1);
+            rowDate = Row(2);
+            rowCount = Row(3);
         }
 
         void FitStage()
@@ -272,6 +388,7 @@ namespace AmberDays.UI
             summary.text = $"{FishBook.All.Length}종 중 {got}종 낚았어요";
 
             grid.Clear();
+            if (book != null) { FillJournalGrid(recs); ShowDetail(recs); return; }
             int n = FishBook.All.Length, cols = 2;
             float gap = 22f, sh = SlotW * 124f / 132f;
             float x0 = (PaperL.width - (cols * SlotW + (cols - 1) * gap)) * 0.5f, y0 = 176f;
@@ -324,6 +441,53 @@ namespace AmberDays.UI
             ShowDetail(recs);
         }
 
+        /// <summary>수집 칸(공용 슬롯 그림): 고른 칸 slot_selected, 낚은 칸 slot_normal, 못 낚은 칸 slot_empty. 이름은 칸 아래.</summary>
+        void FillJournalGrid(System.Collections.Generic.Dictionary<string, SaveService.FishRecord> recs)
+        {
+            int n = FishBook.All.Length, cols = 2;
+            float gap = 44f, rowH = JSlot + 38f;
+            float x0 = (W(book.pageL) - (cols * JSlot + (cols - 1) * gap)) * 0.5f, y0 = 146f;
+            for (int i = 0; i < n; i++)
+            {
+                var e = FishBook.All[i];
+                bool caught = recs.ContainsKey(e.name), sel = i == selected;
+                float x = x0 + (i % cols) * (JSlot + gap), y = y0 + (i / cols) * rowH;
+                var slot = new VisualElement { name = "dex_" + e.name, pickingMode = PickingMode.Position, tooltip = caught ? e.name : "아직 못 낚은 물고기" };
+                JournalBook.At(slot, x, y, JSlot, JSlot);
+                var t = NewUi.Tex(sel ? "slot_selected" : caught ? "slot_normal" : "slot_empty");
+                if (t != null)
+                {
+                    slot.style.backgroundImage = Background.FromTexture2D(t);
+                    slot.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+                }
+                slot.style.alignItems = Align.Center;
+                slot.style.justifyContent = Justify.Center;
+                VisualElement art;
+                if (caught) art = FishArt.Make(e.color, e.striped, false, 100f, 48f);
+                else
+                {
+                    art = new VisualElement();
+                    DiaryArt.Fit(art, "FishCodex/fish_unknown", 92f);
+                    art.style.opacity = 0.75f;
+                    art.style.alignItems = Align.Center;
+                    art.style.justifyContent = Justify.Center;
+                    var q = UiKit.Text("?", 28f, new Color32(0xfb, 0xf1, 0xe0, 0xff), true);
+                    q.pickingMode = PickingMode.Ignore;
+                    art.Add(q);
+                }
+                art.pickingMode = PickingMode.Ignore;
+                slot.Add(art);
+                var nm = JournalBook.Text(caught ? e.name : "???", 18f, caught ? Ink : JournalBook.InkMuted);
+                JournalBook.At(nm, 0f, JSlot + 4f);
+                nm.style.left = nm.style.right = 0;
+                nm.style.unityTextAlign = TextAnchor.MiddleCenter;
+                slot.Add(nm);
+                int idx = i;
+                slot.AddManipulator(new Clickable(() => { selected = idx; Fill(); }));
+                grid.Add(slot);
+            }
+        }
+
         void ShowDetail(System.Collections.Generic.Dictionary<string, SaveService.FishRecord> recs)
         {
             var e = FishBook.All[Mathf.Clamp(selected, 0, FishBook.All.Length - 1)];
@@ -333,12 +497,12 @@ namespace AmberDays.UI
             sceneFishHolder.Clear();
             if (caught)
             {
-                sceneFish = FishArt.Make(e.color, e.striped, false, 230f, 110f);
+                sceneFish = book != null ? FishArt.Make(e.color, e.striped, false, 170f, 82f) : FishArt.Make(e.color, e.striped, false, 230f, 110f);
             }
             else
             {
                 sceneFish = new VisualElement();
-                DiaryArt.Fit(sceneFish, "FishCodex/fish_unknown", 210f);
+                DiaryArt.Fit(sceneFish, "FishCodex/fish_unknown", book != null ? 150f : 210f);
             }
             sceneFish.pickingMode = PickingMode.Ignore;
             sceneFishHolder.Add(sceneFish);

@@ -37,6 +37,55 @@ namespace AmberDays.Player
             return h;
         }
 
+        /// <summary>
+        /// 씬의 모델(마당 호박·버섯 등)을 복제해 든 아이템으로. 메시는 공유, 가운데를 원점으로 옮기고 가장 긴 변이 maxSize가 되게 줄임.
+        /// </summary>
+        public static HeldItem FromModel(string type, string displayName, int hands, Transform model, float maxSize)
+        {
+            var go = new GameObject("Held_" + type);
+            var h = go.AddComponent<HeldItem>();
+            h.type = type;
+            h.displayName = displayName;
+            h.hands = hands;
+            var holder = new GameObject("Model").transform;
+            holder.SetParent(go.transform, false);
+            var rs = model.GetComponentsInChildren<MeshRenderer>(true);
+            if (rs.Length == 0) return h;
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            foreach (var r in rs)
+            {
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                var c = new GameObject(r.name, typeof(MeshFilter), typeof(MeshRenderer));
+                c.transform.SetParent(holder, false);
+                c.transform.localPosition = r.transform.position - b.center;
+                c.transform.localRotation = r.transform.rotation;
+                c.transform.localScale = r.transform.lossyScale;
+                c.GetComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
+                c.GetComponent<MeshRenderer>().sharedMaterials = r.sharedMaterials;
+            }
+            holder.localScale = Vector3.one * (maxSize / Mathf.Max(0.01f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z))));
+            return h;
+        }
+
+        /// <summary>냄비에서 뜬 수프 한 그릇(한 손, 익은 음식 → '먹기'로 먹음). food = 국물 면(한 입마다 줄어듦).</summary>
+        public static HeldItem Soup(string displayName, Color soup)
+        {
+            var go = new GameObject("Held_soup");
+            var h = go.AddComponent<HeldItem>();
+            h.type = "soup";
+            h.displayName = displayName;
+            h.hands = 1;
+            h.roastSeconds = 1f;
+            h.rawColor = h.cookedColor = soup;
+            h.cooked = true;
+            var bowl = ProcMesh.Primitive(PrimitiveType.Cylinder, "Bowl", go.transform, new Vector3(0f, 0.06f, 0.03f), new Vector3(0.15f, 0.035f, 0.15f), ProcMesh.Lit(new Color32(0xf3, 0xe6, 0xcf, 0xff), 0.5f));
+            var f = ProcMesh.Primitive(PrimitiveType.Cylinder, "Soup", go.transform, new Vector3(0f, 0.093f, 0.03f), new Vector3(0.125f, 0.004f, 0.125f), ProcMesh.Lit(soup, 0.6f), false);
+            h.food = f.transform;
+            return h;
+        }
+
         void Build()
         {
             var t = transform;

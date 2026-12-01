@@ -54,6 +54,47 @@ namespace AmberDays.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>2026-11-30에 추가한 모델(침대·스토브·코코아 머그·장작) + 안락의자. 디버그 창 "새 가구만 교체".</summary>
+        public static readonly string[] NewModelIds = { "bed", "kitchen_counter", "armchair", "mug_cocoa", "logs" };
+
+        public static void SwapNewModelsMenu() => SwapOnlyMenu(NewModelIds);
+
+        /// <summary>하이라키에서 고른 가구(또는 그 자식, 머그 같은 소품)만 교체.</summary>
+        public static void SwapSelectionMenu()
+        {
+            var ids = new HashSet<string>();
+            foreach (var go in Selection.gameObjects)
+            {
+                var anchor = go.GetComponentInParent<PropAnchor>();
+                var propId = anchor != null ? Session.PropIdOf(anchor) : null;
+                if (propId != null) { ids.Add(propId); continue; }
+                var fi = go.GetComponentInParent<FurnitureInstance>();
+                if (fi != null) ids.Add(fi.id);
+            }
+            if (ids.Count == 0)
+            {
+                EditorUtility.DisplayDialog("FBX 교체", "하이라키에서 바꿀 가구(또는 머그 같은 소품)를 먼저 고르세요.", "확인");
+                return;
+            }
+            SwapOnlyMenu(ids);
+        }
+
+        /// <summary>
+        /// 방을 다시 만들지 않고 지정한 가구/소품만 CSV대로 다시 교체(다른 가구·손으로 옮긴 배치·씬 편집은 그대로).
+        /// 위치 보정(PoseFixes)·부가 소품(extra) 배치는 건드리지 않음. 저장은 직접(Ctrl+S).
+        /// </summary>
+        public static void SwapOnlyMenu(IEnumerable<string> ids)
+        {
+            if (!SceneLayoutImporter.EnsureCottageOpen()) return;
+            var scene = EditorSceneManager.GetActiveScene();
+            var s = new Session { only = new HashSet<string>(ids) };
+            s.Run();
+            File.WriteAllText(ReportPath, s.Report(), new UTF8Encoding(false));
+            AssetDatabase.ImportAsset(ReportPath);
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log($"[AmberDays] 선택 교체({string.Join(", ", s.only)}): 교체 {s.Swapped.Count}, 경고 {s.Warnings.Count} → {ReportPath} (씬 저장은 직접)");
+        }
+
         public static void Swap()
         {
             ManualPoseKeeper.Capture();
@@ -116,6 +157,12 @@ namespace AmberDays.EditorTools
                 { "treat_jar", (PropAnchor.Kind.TreatJar, null) },
             };
 
+            /// <summary>null이면 전체 교체(방을 새로 만든 직후). 값이 있으면 이 id들만 기존 FBX를 걷어내고 다시 교체.</summary>
+            public HashSet<string> only;
+
+            public static string PropIdOf(PropAnchor a) =>
+                PropRows.FirstOrDefault(kv => kv.Value.kind == a.kind && (kv.Value.key == null || kv.Value.key == a.key)).Key;
+
             public void Run()
             {
                 var layout = SceneLayoutImporter.LoadLayout();
@@ -125,14 +172,21 @@ namespace AmberDays.EditorTools
                 foreach (var f in Object.FindObjectsByType<FurnitureInstance>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                     furn[f.id] = f;
                 var room = GameObject.Find(SceneLayoutImporter.RootName).transform.Find("Room");
-                decor = new GameObject("Decor").transform;
-                decor.SetParent(room, false);
-
-                ApplyPoseFixes();
+                if (only == null)
+                {
+                    decor = new GameObject("Decor").transform;
+                    decor.SetParent(room, false);
+                    ApplyPoseFixes();
+                }
 
                 foreach (var r in rows)
                 {
                     var id = r["furniture_id"];
+                    if (only != null)
+                    {
+                        if (!only.Contains(id)) continue;
+                        ClearExisting(id);
+                    }
                     var include = r["include"].ToLowerInvariant();
                     var cat = r["category"];
                     if (include == "ask") { Asked.Add($"`{r["fbx_file"]}` ({r["label"]}) — 제안 위치: {Dash(r["suggested_location"])}. {r["notes"]}"); continue; }
@@ -141,13 +195,14 @@ namespace AmberDays.EditorTools
                         if (cat != "extra") Kept.Add($"`{id}` ({r["label"]}) — {Dash(r["notes"])}");
                         continue;
                     }
-                    if (cat == "furniture" || cat == "fixture") SwapFurniture(r);
+                    if (id == "kitchen_counter") SwapStove(r);
+                    else if (cat == "furniture" || cat == "fixture") SwapFurniture(r);
                     else if (cat == "prop") SwapProp(r);
                 }
 
                 BuildTempColliders();
                 RecomputeAnchors();
-                PlaceExtras();
+                if (only == null) PlaceExtras();
                 RecomputeColliders();
                 foreach (var c in tempColliders) if (c != null) Object.DestroyImmediate(c);
             }
@@ -206,6 +261,77 @@ namespace AmberDays.EditorTools
             {
                 foreach (Transform c in visual)
                     if (keep == null || !keep.Contains(c.name)) c.gameObject.SetActive(false);
+            }
+
+            /// <summary>선택 교체: 이 가구/소품의 기존 FBX 래퍼를 지우고 임시 모델 부품을 다시 켬(방을 새로 만든 직후 상태로).</summary>
+            void ClearExisting(string id)
+            {
+                if (PropRows.TryGetValue(id, out var key))
+                {
+                    foreach (var a in Object.FindObjectsByType<PropAnchor>(FindObjectsSortMode.None))
+                    {
+                        if (a.kind != key.kind || (key.key != null && a.key != key.key)) continue;
+                        foreach (var fv in a.GetComponentsInChildren<FbxVisual>(true)) Object.DestroyImmediate(fv.gameObject);
+                        var visual = a.transform.Find("Visual");
+                        if (visual != null) foreach (Transform c in visual) c.gameObject.SetActive(true);
+                    }
+                    return;
+                }
+                if (!furn.TryGetValue(id, out var fi)) return;
+                var placeholder = fi.GetComponentInChildren<PlaceholderVisual>(true)?.transform;
+                // 본체 래퍼만(가구 위 부가 소품 래퍼 — 협탁 램프 등 — 은 그대로)
+                foreach (Transform c in fi.transform)
+                {
+                    var fv = c.GetComponent<FbxVisual>();
+                    if (fv == null) continue;
+                    bool main = c == fi.visualRoot || (id == "kitchen_counter" && fv.fbxFile == StoveFbxOf(id));
+                    if (main) Object.DestroyImmediate(c.gameObject);
+                }
+                if (placeholder != null)
+                {
+                    foreach (Transform c in placeholder) c.gameObject.SetActive(true);
+                    fi.visualRoot = placeholder;
+                }
+            }
+
+            string StoveFbxOf(string id) => rows.FirstOrDefault(r => r["furniture_id"] == id)?["fbx_file"];
+
+            /// <summary>화덕 임시 부품(오븐 문 포함). 스토브 FBX로 바꿀 때 끄는 것.</summary>
+            static readonly HashSet<string> StoveParts = new HashSet<string>
+                { "Stove", "StoveTop", "StoveBack", "StoveRail", "RailBracket", "StoveKnob", "StoveFoot", "Burner", "BurnerRing", "OvenDoor" };
+
+            /// <summary>
+            /// 주방 카운터: 카운터·싱크·선반은 임시 모델 그대로 두고 가운데 무쇠 화덕 자리만 스토브 FBX로(뒷면을 벽에 붙임).
+            /// 주전자는 스토브 윗면으로. 오븐 문(OvenDoor)은 꺼 두지만 Oven.Cavity 기준점으로는 계속 씀(굽는 꼬치가 스토브 안).
+            /// </summary>
+            void SwapStove(FbxMappingTable.Row r)
+            {
+                if (!furn.TryGetValue("kitchen_counter", out var fi)) { Warnings.Add("`kitchen_counter` 가구가 씬에 없음"); return; }
+                var ph = fi.GetComponentInChildren<PlaceholderVisual>(true)?.transform;
+                var oldStove = ph != null ? ph.Find("Stove") : null;
+                if (oldStove == null) { Warnings.Add("`kitchen_counter` 화덕 임시 부품(Stove)을 찾지 못함"); return; }
+                var w = Attach(fi.transform, r["fbx_file"], RotY(r));
+                if (w == null) { Kept.Add("`kitchen_counter` — FBX 없음"); return; }
+                foreach (Transform c in ph) if (StoveParts.Contains(c.name)) c.gameObject.SetActive(false);
+                var b = WorldBounds(w);
+                var target = new Vector3(oldStove.position.x, 0f, wallZ + 0.005f + b.extents.z);
+                w.position += target - new Vector3(b.center.x, b.min.y, b.center.z);
+                b = WorldBounds(w);
+                string kettleNote = "";
+                var kettle = Object.FindObjectsByType<PropAnchor>(FindObjectsSortMode.None).FirstOrDefault(a => a.kind == PropAnchor.Kind.Kettle);
+                if (kettle != null)
+                {
+                    AddColliders(w);
+                    Physics.SyncTransforms();
+                    var p = new Vector3(b.center.x + b.extents.x * 0.35f, 0f, b.center.z + b.extents.z * 0.25f);
+                    if (SurfaceY(w, p, out var top, 3f))
+                    {
+                        kettle.transform.position = new Vector3(p.x, top, p.z);
+                        kettleNote = $" · 주전자 → 스토브 윗면 {top:0.###}";
+                    }
+                    else Warnings.Add("주전자: 스토브 윗면 레이캐스트 실패 → 위치 유지");
+                }
+                Swapped.Add($"`kitchen_counter` 화덕 ← `{r["fbx_file"]}` · 회전 {RotY(r):0.#}° · 크기 {Fmt(b.size)} m · 뒷면을 벽에 붙임{kettleNote}");
             }
 
             void SwapFurniture(FbxMappingTable.Row r)
@@ -409,6 +535,15 @@ namespace AmberDays.EditorTools
                 {
                     var fi = seat.Furniture;
                     if (fi == null || !wrappers.ContainsKey(fi.id)) continue;
+                    if (seat.type == Seat.SeatType.Bed && BedExtras(seat, fi, wrappers[fi.id]) is Transform lie)
+                    {
+                        // 눕는 자리가 FBX에 있으면 그 높이(매트리스 시트 윗면)를 그대로 씀. 레이캐스트는 이불 윗면에 걸림
+                        seat.sitHeight = lie.position.y - fi.transform.position.y;
+                        seat.lyingRootY = seat.sitHeight;
+                        Notes.Add($"`{fi.id}` 눕는 높이 = LieRoot {seat.sitHeight:0.###}");
+                        PushOutStandUp(seat, fi);
+                        continue;
+                    }
                     if (!Surface(fi.id, seat.transform.position, out var top, 2.2f))
                     {
                         Warnings.Add($"`{fi.id}` 좌석 레이캐스트 실패 → 앉는 높이 {seat.sitHeight} 유지");
@@ -515,6 +650,35 @@ namespace AmberDays.EditorTools
                     stand.transform.position = new Vector3(wb.min.x - 0.65f, 0f, sp.z);
                     Notes.Add($"벽난로 서는 위치를 앞면 0.65 m 앞으로 → x {wb.min.x - 0.65f:0.##}");
                 }
+            }
+
+            /// <summary>
+            /// 눕는 자리·이불이 들어 있는 침대 FBX(classic_wooden_bed): 좌석을 FBX의 LieRoot 위치로 옮기고(높이는 아래 레이캐스트),
+            /// 자식 Blanket(블렌드셰이프)이 있으면 가구에 BedBlanket을 붙여 플레이어 클립 커브로 이불이 움직이게 함.
+            /// </summary>
+            Transform BedExtras(Seat seat, FurnitureInstance fi, Transform w)
+            {
+                var lie = w.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "LieRoot");
+                if (lie != null)
+                {
+                    var p = seat.transform.position;
+                    seat.transform.position = new Vector3(lie.position.x, p.y, lie.position.z);
+                    // LieRoot 정면 = 누운 캐릭터 루트 정면(발치 쪽). 좌석 방향과 다르면 알림(좌석 자식 점들이 같이 돌아서 자동으로는 안 돌림)
+                    float dy = Mathf.DeltaAngle(seat.transform.eulerAngles.y, lie.eulerAngles.y);
+                    Notes.Add($"`{fi.id}` 좌석 → FBX LieRoot ({lie.position.x:0.##}, {lie.position.z:0.##})" +
+                              (Mathf.Abs(dy) > 30f ? $" · 좌석 방향이 LieRoot와 {dy:0}° 다름 → 확인 필요" : ""));
+                }
+                var blanket = w.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Blanket");
+                var bb = fi.GetComponent<BedBlanket>();
+                if (blanket != null)
+                {
+                    if (bb == null) bb = fi.gameObject.AddComponent<BedBlanket>();
+                    bb.blanketObject = blanket;
+                    bb.lieRoot = lie;
+                    Notes.Add($"`{fi.id}` 이불(Blanket) → BedBlanket 연결");
+                }
+                else if (bb != null) Object.DestroyImmediate(bb);   // 이불 없는 침대로 되돌림
+                return lie;
             }
 
             void PushOutStandUp(Seat seat, FurnitureInstance fi)

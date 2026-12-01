@@ -77,6 +77,17 @@ def locomotion(name, T, S, beta, lift, hip_drop, bob, sway, spine_fwd, arm_swing
         heel = -0.02 * math.sin(a) + 0.05 * math.cos(a) - 0.05
         return max(0.0, toe, heel)
 
+    def hip_z(ph):
+        """Per step (half cycle): dip while a foot is planted, rise through the flight phase (beta < 0.5:
+        bouncy trot / run, both feet off the ground between steps). beta >= 0.5: the old double-bob walk."""
+        if beta >= 0.5:
+            return -hip_drop - bob * math.cos(2 * TAU * ph)
+        q = (ph % 0.5) / 0.5
+        b2 = beta / 0.5
+        if q < b2:
+            return -hip_drop - bob * math.sin(math.pi * q / b2)
+        return -hip_drop + bob * 1.4 * math.sin(math.pi * (q - b2) / (1 - b2))
+
     def ov(f):
         ph = f / T
         yl, zl, pl = foot(ph)
@@ -90,7 +101,7 @@ def locomotion(name, T, S, beta, lift, hip_drop, bob, sway, spine_fwd, arm_swing
             "CTRL_Foot_IK_L@pos": tuple(ANKLE_L + Vector((0, yl, zl))),
             "CTRL_Foot_IK_R@pos": tuple(ANKLE_R + Vector((0, yr, zr))),
             "CTRL_Foot_IK_L@rot": (pl, 0, 0), "CTRL_Foot_IK_R@rot": (pr, 0, 0),
-            "Hips@loc": (sway * s2, 0.0, -hip_drop - bob * c4),
+            "Hips@loc": (sway * s2, 0.0, hip_z(ph)),
             "Hips": dict(turn=-6 * c, lean=3 * s2),
             "Spine": dict(turn=3 * c), "Chest": dict(turn=5 * c, fwd=1.5 * c4),
             "Head": dict(turn=-2 * c, lean=-2 * s2, fwd=-1.5 * c4),
@@ -105,10 +116,13 @@ def locomotion(name, T, S, beta, lift, hip_drop, bob, sway, spine_fwd, arm_swing
                       f"Drive Animator speed = moveSpeed / {speed:.3f} to keep feet planted."), speed
 
 
-WALK, WALK_SPEED = locomotion("Walk", 20, 0.15, 0.60, 0.035, 0.022, 0.006, 0.008, 4, 22, 22,
-                              "Bouncy toddler walk.")
-RUN, RUN_SPEED = locomotion("Run", 14, 0.22, 0.38, 0.06, 0.042, 0.012, 0.006, 12, 40, 70,
-                            "Light SD run.")
+# Legs are only 0.15 m (hip 0.205 -> ankle 0.052), so a planted foot can travel ~0.2 m. The game moves her at
+# 1.3 / 2.1 m/s, so speed comes from a short flight between steps (beta < 0.5) instead of a faster cadence:
+# Walk = bouncy trot 4 steps/s, Run = bounding run 4.3 steps/s (was: 0.375 / 1.24 m/s played up to 2.8x).
+WALK, WALK_SPEED = locomotion("Walk", 15, 0.20, 0.31, 0.04, 0.038, 0.008, 0.008, 6, 28, 30,
+                              "Bouncy SD trot (short hop between steps).")
+RUN, RUN_SPEED = locomotion("Run", 14, 0.22, 0.22, 0.06, 0.05, 0.012, 0.006, 12, 40, 70,
+                            "Bounding SD run.")
 WALK.notes_speed = WALK_SPEED
 RUN.notes_speed = RUN_SPEED
 

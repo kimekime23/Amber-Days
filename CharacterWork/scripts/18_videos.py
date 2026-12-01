@@ -1,4 +1,4 @@
-"""Review videos: one MP4 per clip (loops play twice), 3/4 view with proxies, name/frame stamp.
+﻿"""Review videos: one MP4 per clip (loops play twice), 3/4 view with proxies, name/frame stamp.
 Then a second pass (--concat) joins them into AmberGirl_AnimationReview.mp4 with the sequencer."""
 import bpy, os, sys, json, math
 sys.path.insert(0, os.path.dirname(__file__))
@@ -113,6 +113,8 @@ for act in acts:
             o.keyframe_insert("hide_render", frame=i)
     tz = {"floor": 0.40, "seat": 0.26, "seat_blend": 0.30, "bed": 0.14, "bed_blend": 0.2}[rf] + base.z
     yaw = 72 if any(w in ("Fireplace", "Window") for w in world) else 32   # set pieces in front would hide her
+    if any(p[0] == "FryingPan" for p in props):
+        yaw = -35                                                           # right-hand weapon: film from her right
     rl.aim(cam, (0, -0.08 if yaw > 60 else -0.02, tz), yaw, 3, 0.75, ortho=1.2)
     sc.render.stamp_note_text = f"{act.name}   ({T} f @30fps{' loop' if loop else ''})"
     set_video(sc, os.path.join(VID, f"AmberGirl_{act.name}.mp4"))

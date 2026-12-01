@@ -83,6 +83,21 @@ def uv_at(obj, me, point, direction, depsgraph=None):
     return loc, None
 
 
+def sleeve_f(p):
+    """0..1 sleeve membership of a BODY point (arm axis = rest shoulder -> wrist of the side the point is on)."""
+    sx = 1 if p.x > 0 else -1
+    a = Vector((0.085 * sx, -0.002, 0.40))
+    b = Vector((0.218 * sx, -0.008, 0.335))
+    ab = b - a
+    t = (p - a).dot(ab) / ab.length_squared
+    r = (p - (a + ab * max(0.0, min(1.0, t)))).length
+    sm = lambda e0, e1, x: max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return sm(0.262, 0.292, p.z) * sm(0.0, 0.25, t) * (1 - sm(0.12, 0.16, r)), t
+
+
+SLEEVE_SEAM_Z = 0.375     # sleeve stays attached to the coat only above this height (shoulder seam)
+
+
 def set_active(o):
     for x in bpy.context.view_layer.objects:
         x.select_set(False)

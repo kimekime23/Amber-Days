@@ -1,4 +1,4 @@
-# BARCO FBX 목록 (55종)
+﻿# BARCO FBX 목록 (55종)
 
 - 파일마다 오브젝트 1개 · 머티리얼 1개(이름 = FBX 이름) · 텍스처 2장(<이름>_BaseColor.png, <이름>_Normal.png, 같은 폴더) → Unity 자동 연결
 - 단위 m, 실제 크기(균일 배율). 원점 = 바닥 가운데. 정면 = Blender +Y (규격: Unity +Z). FBX All · Forward -Z · Up Y · Apply Transform
@@ -69,3 +69,16 @@
 - ornate_stone_fireplace: 가로 2.6 기준이라 높이 2.67(규격 블록아웃 3.8, 굴뚝부 없음)
 - potted_*: 규격 1.25 m로 키워 텍스처 밀도 낮음
 - 정면 방향(Blender +Y = Unity +Z)은 Unity에서 확인 필요
+## 추가 5종 (2026-11-30, Tripo 원본 → `CharacterWork/scripts/23_prop_normalize.py`로 규격화)
+
+내보내기는 `bake_space_transform=True`(축 변환을 메시에 구움 → Unity 루트 회전 0, 다른 FBX와 같음). 처음 버전은 루트에 -90° X 회전이 있어 FBX 교체 시 Y 회전 덮어쓰기로 옆으로 누웠음(15:08 재출력으로 수정). 이불은 MeshRenderer로 임포트되고 `BedBlanket`이 실행 시 SkinnedMeshRenderer로 바꿈.
+
+| FBX | 배율 | 크기 m (가로 × 깊이 × 높이) | 삼각형 | 비고 |
+|---|---:|---|---:|---|
+| classic_wooden_bed.fbx | 1.30 | 1.067 × 1.292 × 0.743 | 1218 | 발치가 정면(+Y). 자식 `Blanket`(블렌드셰이프 Folded / Covered), 매트리스 시트 면 추가, 자식 `LieRoot`(누울 때 플레이어 루트를 맞출 위치·방향, 매트리스 윗면 높이 0.372 m, 머리가 헤드보드 쪽). 침대 인스턴스에 `BedBlanket` 컴포넌트를 붙이면 캐릭터 클립 커브를 따라 이불이 움직임 |
+| wood_logs_stack.fbx | 0.66 | 0.659 × 0.633 × 0.424 | 1164 | |
+| vintage_kitchen_stove.fbx | 1.25 | 0.716 × 0.514 × 1.253 | 5000 | 오븐 문이 정면 |
+| stylized_floral_mug.fbx | 0.125 | 0.125 × 0.095 × 0.104 | 1000 | 손잡이 +X |
+| frying_pan.fbx | 0.30 | 0.367 × 0.243 × 0.085 | 1052 | 손잡이 +X. 자식 `Grip`(손잡이 쥐는 점): 로컬 +Z(Blender +Y) = 팬 머리 방향, +Y(Blender +Z) = 위. 무기·손 소켓 부착용 |
+
+- 노멀맵은 WebGL용으로 2048 → 1024로 줄임. 원점 = 바닥 가운데, 머티리얼 1개(이름 = FBX 이름).

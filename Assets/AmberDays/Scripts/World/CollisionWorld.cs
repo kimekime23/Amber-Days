@@ -58,6 +58,9 @@ namespace AmberDays.World
         /// <summary>실내가 아닌 씬(호숫가)의 걷기 영역. 있으면 Bounds 대신 이것으로 제한.</summary>
         public static IWalkArea Area;
 
+        /// <summary>발 딛는 높이. 걷기 영역이 높이를 모르면 0(방 바닥·호숫가).</summary>
+        public static float GroundY(float x, float z) => Area is IGroundHeight g ? g.Height(x, z) : 0f;
+
         public static void Collide(ref Vector3 p, float r)
         {
             Ensure();
@@ -70,8 +73,9 @@ namespace AmberDays.World
         public static bool Blocked(float x, float z, float r)
         {
             Ensure();
-            if (Area != null) return !Area.Inside(x, z, r);
-            if (x < Bounds.xMin + r || x > Bounds.xMax - r || z < Bounds.yMin + r || z > Bounds.yMax - r) return true;
+            // 걷기 영역이 있으면 그 안인지 + 가구 충돌(예전엔 영역만 보고 가구를 건너뛰어 길찾기가 가구를 뚫었음)
+            if (Area != null) { if (!Area.Inside(x, z, r)) return true; }
+            else if (x < Bounds.xMin + r || x > Bounds.xMax - r || z < Bounds.yMin + r || z > Bounds.yMax - r) return true;
             foreach (var c in cols)
             {
                 if (c.shape == FootprintCollider.Shape.Circle)

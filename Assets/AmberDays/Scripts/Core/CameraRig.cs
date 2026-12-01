@@ -36,7 +36,7 @@ namespace AmberDays
         public Vector2 wheelRange = new Vector2(0.75f, 2.6f);
         public float zoomInteracting = 1.85f;
         public float zoomReading = 2.2f;
-        [Tooltip("평소 확대 배율. 캐릭터가 1m(프로토타입 1.48m)라 1.48배로 당겨 프로토타입과 같은 크기로 보이게 함. 휠로 조절 가능")]
+        [Tooltip("평소 확대 배율. 따라가는 대상에 PlayerController가 있으면 1.48 ÷ 캐릭터 키로 자동 설정(키 1.48 m → 1). 휠로 조절 가능")]
         public float defaultZoom = 1.48f;
 
         [Header("기준점 (실내는 방 중앙, 호숫가는 씬 빌더가 바꿈)")]
@@ -51,6 +51,7 @@ namespace AmberDays
         float zoom = 1f;
         float zoomBase = 1f;
         bool dragging;
+        float wheelT;
 
         /// <summary>이동 입력용: 화면 위쪽 = 카메라 정면을 바닥에 눕힌 방향.</summary>
         public Vector3 PlanarForward => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
@@ -79,6 +80,9 @@ namespace AmberDays
                 }
                 spawn = LayoutMath.V3(L.player.spawnUnity);
             }
+            // 캐릭터 키가 프로토타입(1.48 m)보다 작으면 그만큼 당겨 화면 속 캐릭터 크기를 프로토타입과 같게
+            var pc = follow != null ? follow.GetComponent<AmberDays.Player.PlayerController>() : null;
+            if (pc != null) defaultZoom = AmberDays.Player.PlayerController.PrototypeHeight / Mathf.Max(0.1f, pc.characterHeight);
             zoomBase = Mathf.Clamp(defaultZoom, wheelRange.x, wheelRange.y);
             zoom = zoomBase;
             target = Focus();
@@ -91,6 +95,14 @@ namespace AmberDays
             var p = (follow != null ? follow.position : spawn) + Vector3.up * 0.8f;
             // 확대할수록 화면에 방이 덜 들어오니 플레이어 쪽으로 더 따라감(1.48배 ≈ 0.86)
             float follow01 = Mathf.Clamp01(idleFollow + Mathf.Max(0f, zoomBase - 1f) * 1.2f);
+            // 방(걷기 범위) 밖 마당으로 나가면 플레이어를 따라감(1.5 m 나가면 완전히)
+            if (follow != null && World.CollisionWorld.Area is World.CottageYardPath)
+            {
+                var b = World.CollisionWorld.Bounds;
+                float ox = Mathf.Max(0f, Mathf.Max(b.xMin - p.x, p.x - b.xMax));
+                float oz = Mathf.Max(0f, Mathf.Max(b.yMin - p.z, p.z - b.yMax));
+                follow01 = Mathf.Max(follow01, Mathf.Clamp01(Mathf.Sqrt(ox * ox + oz * oz) / 1.5f));
+            }
             return Vector3.Lerp(roomCenter, p, focusing && !editMode ? 1f : follow01);
         }
 
@@ -112,7 +124,9 @@ namespace AmberDays
             target = Damp(target, Focus(), 3f, dt);
             bool focus = focusing && !editMode;
             float want = editMode ? 1f : zoomOverride > 0f ? zoomOverride : zoomBase * (focus ? (readingOrPainting ? zoomReading : zoomInteracting) : 1f);
-            zoom = Damp(zoom, want, 2.6f, dt);
+            // 휠을 굴린 직후엔 빠르게 따라가 손맛이 바로 오게(평소 상태 전환은 부드럽게 2.6/s)
+            wheelT -= dt;
+            zoom = Damp(zoom, want, wheelT > 0f ? 9f : 2.6f, dt);
             Place();
         }
 
@@ -144,8 +158,11 @@ namespace AmberDays
             float scroll = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f && !editMode && !IsPointerOverUI(pos))
             {
-                // three: base *= 1 - deltaY*.0012 (휠 한 칸 ≈ 100), Unity 휠 한 칸 ≈ 120, 위로 굴리면 +
-                zoomBase = Mathf.Clamp(zoomBase * (1f + scroll / 120f * 0.12f), wheelRange.x, wheelRange.y);
+                // Input System 1.8+ 기본(scrollDeltaBehavior = Uniform)은 휠 한 칸 = ±1, 예전 방식(플랫폼 값)은 ±120.
+                // 둘 다 칸 수로 바꿔 한 칸에 15%씩 (위로 굴리면 확대)
+                float notches = Mathf.Abs(scroll) >= 10f ? scroll / 120f : scroll;
+                zoomBase = Mathf.Clamp(zoomBase * Mathf.Pow(1.15f, notches), wheelRange.x, wheelRange.y);
+                wheelT = 0.4f;
             }
         }
 

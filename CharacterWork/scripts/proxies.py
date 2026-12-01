@@ -94,10 +94,31 @@ WORLD = {
 }
 
 
+def _frying_pan():
+    """Real frying_pan.fbx with its mesh re-expressed in Grip space (origin = Grip)."""
+    import os
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "export", "Props", "frying_pan.fbx")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    pan = [o for o in new if o.type == 'MESH'][0]
+    grip = [o for o in new if o.name.startswith("Grip")][0]
+    bpy.context.view_layer.update()
+    me = pan.data.copy()
+    me.transform(grip.matrix_world.inverted() @ pan.matrix_world)
+    o = bpy.data.objects.new("PX_FryingPan", me)
+    coll().objects.link(o)
+    for x in new:
+        bpy.data.objects.remove(x)
+    return o
+
+
 def get(name, world=False):
     o = bpy.data.objects.get("PX_" + name)
     if o:
         return o
+    if name == "FryingPan":
+        return _frying_pan()
     return _obj(name, (WORLD if world else DEFS)[name])
 
 

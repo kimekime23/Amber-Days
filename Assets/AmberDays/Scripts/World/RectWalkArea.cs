@@ -40,7 +40,9 @@ namespace AmberDays.World
         public void Constrain(ref Vector3 p, float r)
         {
             float m = r * 0.4f;
-            if (Inside(p.x, p.z, m) || rects.Length == 0) return;
+            // 합집합 안이면 그대로. 사각형마다 여유(m)를 빼고 검사하면 맞닿은 두 사각형 경계에 보이지 않는 벽이 생김
+            // (풀밭 x=1.5 ↔ 물가·부두를 못 넘어가던 문제). 밖으로 나갔을 때만 가장 가까운 사각형 안쪽(m)으로 밀어 넣음
+            if (Inside(p.x, p.z, 0f) || rects.Length == 0) return;
             float best = float.MaxValue;
             Vector3 q = p;
             foreach (var rc in rects)

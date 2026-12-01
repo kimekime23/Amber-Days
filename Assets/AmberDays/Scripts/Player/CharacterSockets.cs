@@ -29,9 +29,14 @@ namespace AmberDays.Player
         public void Attach(Transform prop, Socket s, Vector3 localPos = default, Quaternion? localRot = null)
         {
             if (prop == null) return;
-            prop.SetParent(Get(s), false);
+            var worldScale = prop.lossyScale;
+            var parent = Get(s);
+            prop.SetParent(parent, false);
             prop.localPosition = localPos;
             prop.localRotation = localRot ?? Quaternion.identity;
+            // 캐릭터 키 배율(PlayerController.characterHeight)로 모델이 커져도 소품은 원래 크기 유지
+            var ps = parent != null ? parent.lossyScale : Vector3.one;
+            prop.localScale = new Vector3(worldScale.x / ps.x, worldScale.y / ps.y, worldScale.z / ps.z);
         }
 
         public void Detach(Transform prop, Transform newParent = null)

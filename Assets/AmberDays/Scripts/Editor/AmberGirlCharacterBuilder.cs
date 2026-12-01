@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -11,7 +11,7 @@ namespace AmberDays.EditorTools
 {
     /// <summary>
     /// 메뉴 "Amber Days/Character/Build Player Character":
-    ///  1) AmberGirl FBX 재임포트(Avatar 생성 → 클립이 Avatar 복사)  2) URP 머티리얼
+    ///  1) AmberGirl FBX 재임포트(Avatar 생성 → 클립은 Avatar 복사)  2) URP 머티리얼
     ///  3) Animator Controller (Base: 이동 블렌드트리 + 상호작용, 서브스테이트 Seated/Kneel, UpperBody 레이어)
     ///  4) 프리팹 AmberGirl_Player  5) 검증 리포트(CharacterWork/renders/unity_report.json)
     /// 배치: Unity -batchmode -projectPath . -executeMethod AmberDays.EditorTools.AmberGirlCharacterBuilder.BuildFromCommandLine
@@ -87,7 +87,7 @@ namespace AmberDays.EditorTools
             Object.DestroyImmediate(mask);
         }
 
-        /// <summary>자동 매핑이 눈/턱에 머리카락·리본 본을 잡는 것을 막음 (눈·입은 블렌드셰이프).</summary>
+        /// <summary>자동 매핑이 눈·턱 자리에 머리카락·리본 본을 잡는 것을 막음 (눈·입은 블렌드셰이프).</summary>
         static void FixHumanDescription()
         {
             var mi = (ModelImporter)AssetImporter.GetAtPath(CharacterFbx);
@@ -95,7 +95,7 @@ namespace AmberDays.EditorTools
             var drop = new HashSet<string> { "LeftEye", "RightEye", "Jaw" };
             var list = (hd.human ?? new HumanBone[0]).Where(h => !drop.Contains(h.humanName)).ToList();
             bool changed = list.Count != (hd.human?.Length ?? 0);
-            // 자동 매핑이 Chest를 건너뛰면 가슴 회전(호흡·숙이기·안기)이 리타게팅에서 버려짐 → 명시 매핑
+            // 자동 매핑이 Chest를 건너뛰면 가슴 회전(호흡·웅크리기·안기 등)이 리타게팅에서 버려지므로 명시 매핑
             if (list.All(h => h.humanName != "Chest"))
             {
                 var hb = new HumanBone { humanName = "Chest", boneName = "Chest" };
@@ -172,6 +172,9 @@ namespace AmberDays.EditorTools
             ctrl.AddParameter("RootBlend", AnimatorControllerParameterType.Float);    // 클립 커브가 구동
             ctrl.AddParameter("Carrying", AnimatorControllerParameterType.Bool);
             ctrl.AddParameter("HoldingCat", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("HoldingPan", AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter("BlanketFold", AnimatorControllerParameterType.Float);   // 클립 커브가 구동
+            ctrl.AddParameter("BlanketCover", AnimatorControllerParameterType.Float);
             ctrl.AddParameter("Leave", AnimatorControllerParameterType.Trigger);
             ctrl.AddParameter("Relax", AnimatorControllerParameterType.Trigger);
             foreach (var a in System.Enum.GetNames(typeof(PlayerAnimator.Action)))
@@ -200,7 +203,7 @@ namespace AmberDays.EditorTools
 
             // standing one-shots → back to locomotion
             string[] oneShots = { "Turn_Left", "Turn_Right", "Stretch", "Wave", "Pick_Up", "Put_Down", "Eat_Food", "Pour_Drink",
-                                  "Drink", "Pet_Cat", "Feed_Cat", "Play_With_Cat" };
+                                  "Drink", "Pet_Cat", "Feed_Cat", "Play_With_Cat", "Swing_Pan" };
             int i = 0;
             foreach (var n in oneShots)
             {
@@ -237,8 +240,13 @@ namespace AmberDays.EditorTools
             var lie = State(seated, "Lie_Down", 1, 3);
             var sleep = State(seated, "Sleep", 2, 4);
             var wake = State(seated, "Wake_Up", 1, 5);
-            Go(sitIdle, lie, "Lie_Down", 0.2f); Done(lie, sleep, 0.3f);
-            Go(sleep, wake, "Wake_Up", 0.3f); Done(wake, sitIdle, 0.25f);
+            var cover = State(seated, "Cover_Blanket", 2, 3);
+            Go(sitIdle, lie, "Lie_Down", 0.2f); Done(lie, cover, 0.15f); Done(cover, sleep, 0.3f);
+            // 침대 옆 가장자리에 앉은 뒤: 손 짚고 다리를 올려 침대 위로(→ 자동으로 눕기), 깬 뒤: 다리를 내려 가장자리로(→ 앉은 대기)
+            var scootIn = State(seated, "Bed_Scoot_In", 2, 2);
+            var scootOut = State(seated, "Bed_Scoot_Out", 0, 4);
+            Go(sitIdle, scootIn, "Bed_Scoot_In", 0.2f); Done(scootIn, lie, 0.15f);
+            Go(sleep, wake, "Wake_Up", 0.3f); Done(wake, scootOut, 0.15f); Done(scootOut, sitIdle, 0.2f);
 
             // kneel sub-state machine (fireplace)
             var kneel = sm.AddStateMachine("Kneel", new Vector3(500, -300));
@@ -272,6 +280,8 @@ namespace AmberDays.EditorTools
             var cat = State(usm, "Hold_Cat", 2, -1);
             Cond(empty, carry, "Carrying", true); Cond(carry, empty, "Carrying", false);
             Cond(empty, cat, "HoldingCat", true); Cond(cat, empty, "HoldingCat", false);
+            var pan = State(usm, "Pan_Hold", 2, 3);
+            Cond(empty, pan, "HoldingPan", true); Cond(pan, empty, "HoldingPan", false);
 
             EditorUtility.SetDirty(ctrl);
             return ctrl;

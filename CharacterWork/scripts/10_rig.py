@@ -1,4 +1,4 @@
-"""Stage 2 — rig + weights.  in: blend/01_retouched.blend  out: blend/02_rigged.blend"""
+﻿"""Stage 2 ??rig + weights.  in: blend/01_retouched.blend  out: blend/02_rigged.blend"""
 import bpy, bmesh, os, sys, math
 sys.path.insert(0, os.path.dirname(__file__))
 import common as C, rigdef as RD
@@ -124,8 +124,12 @@ bpy.context.view_layer.update()
 # ------------------------------------------------------------------ weights
 me = mesh.data
 parts = {}
+sleeve_set = {"Left": set(), "Right": set()}
 for g in mesh.vertex_groups:
-    if g.name.startswith("PART_"):
+    if g.name.startswith("PART_SLEEVE_"):
+        side = "Left" if g.name.endswith("_L") else "Right"
+        sleeve_set[side] = {v.index for v in mesh.data.vertices if any(x.group == g.index and x.weight > 0.5 for x in v.groups)}
+    elif g.name.startswith("PART_"):
         parts[g.index] = g.name[5:]
 vpart = [None] * len(me.vertices)
 for v in me.vertices:
@@ -172,7 +176,7 @@ for v in me.vertices:
         if p.z > 0.41:
             c.append(("Neck", 0.07))
         if abs(p.x) > 0.05 and p.z > 0.30:
-            c += [(S + "Shoulder", 0.07), (S + "UpperArm", 0.06)]
+            c += [(S + "Shoulder", 0.07)]     # coat never follows the upper arm (the sleeve shell does)
         if p.z < 0.30:
             c += [("Skirt_Front", 0.12), ("Skirt_FrontSide_" + s, 0.12), ("Skirt_Side_" + s, 0.12),
                   ("Skirt_BackSide_" + s, 0.12)]
@@ -185,9 +189,14 @@ for v in me.vertices:
         t = (p - a).dot(ab) / ab.length_squared
         r = (p - (a + ab * max(0.0, min(1.0, t)))).length
         sm = lambda e0, e1, x: max(0.0, min(1.0, (x - e0) / (e1 - e0)))
-        f = sm(0.262, 0.292, p.z) * sm(0.0, 0.25, t) * (1 - sm(0.12, 0.16, r))
+        # sleeves are cut free from the coat (08_retouch) except at the shoulder seam:
+        # sleeve verts follow the arm (blending into the torso only near the seam), coat verts stay on the torso
+        # The sleeves are fused into the coat sides (Tripo shell). Instead of a narrow 3 cm transition (which
+        # stretched a web under the arm), the coat side follows the arm with a wide, soft falloff
+        # (cape / batwing behaviour) so the deformation is spread over ~15-20 cm.
+        f = sm(-0.05, 0.25, t) * sm(0.13, 0.33, p.z) * (1 - sm(0.10, 0.22, r))
         if f > 0:
-            w_arm = dist_weights(p, [(S + "Shoulder", None), (S + "UpperArm", None), (S + "LowerArm", None)])
+            w_arm = dist_weights(p, [(S + "Shoulder", None), (S + "UpperArm", None), (S + "LowerArm", None)], power=2.5)
             w = {k: x * (1 - f) for k, x in w_torso.items()}
             for k, x in w_arm.items():
                 w[k] = w.get(k, 0) + x * f
@@ -250,7 +259,7 @@ for e in me.edges:
     a, b = e.vertices
     if vpart[a] == vpart[b]:
         nbr[a].append(b); nbr[b].append(a)
-SMOOTH = {"BODY": 4, "HEAD": 3, "LEG_L": 3, "LEG_R": 3, "HAND_L": 2, "HAND_R": 2, "BLOOMERS": 2}
+SMOOTH = {"BODY": 8, "HEAD": 3, "LEG_L": 3, "LEG_R": 3, "HAND_L": 2, "HAND_R": 2, "BLOOMERS": 2}
 for it in range(max(SMOOTH.values())):
     NW = []
     for i, w in enumerate(W):

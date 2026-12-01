@@ -103,6 +103,23 @@ def hand_ik(side, pos, inward=0.0, tilt=0.0, roll=0.0, on=1.0, droop=0.0):
     return {f"IK:ik_arm_{s}": on, f"CTRL_Hand_IK_{s}@pos": tuple(pos), f"CTRL_Hand_IK_{s}@rot": rot}
 
 
+def hand_ik_axes(side, pos, hand_dir, socket_dir, on=1.0):
+    """IK hand oriented by directions (armature space): hand_dir = where the fingers point,
+    socket_dir = where the held item (socket +Y, e.g. the pan head) points. Rest: hand -X/+X outward, socket -Y."""
+    from mathutils import Matrix, Vector
+    s = side.upper()[0]
+    sg = 1 if s == "L" else -1
+    a0 = Vector((sg, 0, 0)); s0 = Vector((0, -1, 0))
+    a1 = Vector(hand_dir).normalized()
+    s1 = Vector(socket_dir)
+    s1 = (s1 - a1 * s1.dot(a1)).normalized()          # make it perpendicular to the hand axis
+    r0 = Matrix((a0, s0, a0.cross(s0))).transposed()
+    r1 = Matrix((a1, s1, a1.cross(s1))).transposed()
+    e = (r1 @ r0.inverted()).to_euler('YXZ')
+    rot = tuple(math.degrees(x) for x in e)
+    return {f"IK:ik_arm_{s}": on, f"CTRL_Hand_IK_{s}@pos": tuple(pos), f"CTRL_Hand_IK_{s}@rot": rot}
+
+
 def hands_ik(posL, posR=None, inward=110, tilt=0, roll=0, **kw):
     """Symmetric pair (posR defaults to mirrored posL)."""
     if posR is None:

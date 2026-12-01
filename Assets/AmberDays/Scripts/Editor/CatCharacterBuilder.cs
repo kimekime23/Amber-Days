@@ -12,7 +12,7 @@ namespace AmberDays.EditorTools
     /// 메뉴 "Amber Days/Character/Build Cat":
     ///  1) 고양이 FBX 재임포트(클립 FBX의 take 이름·루프 기록, Generic이라 Transform 경로로 묶임)  2) URP 머티리얼
     ///  3) Animator Controller (CharacterWork/CAT_ANIMATION_SPEC.md 3: MoveSpeed, Pose, Jump, JumpUp, Elevated, Begging)
-    ///  4) 프리팹 Prefabs/Characters/Cat.prefab (루트 0.676배, Animator)  5) 검증 리포트 CharacterWork/Cat/renders/unity_report.json
+    ///  4) 프리팹 Prefabs/Characters/Cat.prefab (루트 WorldScale배, Animator)  5) 검증 리포트 CharacterWork/Cat/renders/unity_report.json
     /// 그다음 "Amber Days → Build Room From Layout"을 실행하면 임시 고양이 대신 들어감.
     /// 배치: Unity -batchmode -projectPath . -executeMethod AmberDays.EditorTools.CatCharacterBuilder.BuildFromCommandLine
     /// </summary>
@@ -24,8 +24,11 @@ namespace AmberDays.EditorTools
         const string TexturePath = Root + "Textures/T_Cat_BaseColor.jpg";
         const string PrefabDir = "Assets/AmberDays/Prefabs/Characters";
         public const string PrefabPath = PrefabDir + "/Cat.prefab";
-        /// <summary>작업 크기(가구 FBX와 같은 사람 1.48m 기준) → 게임(캐릭터 1m 기준)</summary>
-        public const float WorldScale = 0.676f;
+        /// <summary>
+        /// 작업 크기(가구 FBX와 같은 사람 1.48m 기준) → 게임 배율. 캐릭터를 프로토타입 키(PlayerController.characterHeight 1.48)로
+        /// 키운 뒤로는 1.0이 집·캐릭터와 맞는 크기(예전 0.676 = 캐릭터 1m 기준). 걷기 클립 재생 속도도 이 값으로 맞춰짐.
+        /// </summary>
+        public const float WorldScale = 1.0f;
         const float JumpSeconds = 0.55f;          // CatBrain.JumpDuration
 
         public static void Build()
@@ -122,7 +125,7 @@ namespace AmberDays.EditorTools
             sm.name = "Base";
 
             // 이동 블렌드 트리: 0 Stand_Idle → 0.8 Walk → 1.6 Trot (게임 m/s, CatBrain.Speed)
-            // 클립은 작업 크기에서 nativeSpeed로 걷게 만들어져 있어, 게임 속도(×0.676)에 맞게 재생 배속을 맞춤 → 발 미끄러짐 최소화
+            // 클립은 작업 크기에서 nativeSpeed로 걷게 만들어져 있어, 게임 크기(×WorldScale)에 맞게 재생 배속을 맞춤 → 발 미끄러짐 최소화
             var loco = ctrl.CreateBlendTreeInController("Locomotion", out var bt, 0);
             bt.blendType = BlendTreeType.Simple1D;
             bt.blendParameter = "MoveSpeed";

@@ -1,4 +1,4 @@
-"""Stage 3 — bake all clips. in: blend/02_rigged.blend (or 03 to update)  out: blend/03_animated.blend
+﻿"""Stage 3 ??bake all clips. in: blend/02_rigged.blend (or 03 to update)  out: blend/03_animated.blend
 usage: blender -b -P 13_animate.py -- [module ...] [--only Name,Name]"""
 import bpy, os, sys, time, importlib
 sys.path.insert(0, os.path.dirname(__file__))
@@ -10,7 +10,7 @@ only = None
 if "--only" in argv:
     i = argv.index("--only"); only = set(argv[i + 1].split(",")); argv = argv[:i] + argv[i + 2:]
 argv = [a for a in argv if not a.startswith("--")]
-mods = argv or ["clips_core", "clips_sit", "clips_life", "clips_fire", "clips_cat", "clips_home"]
+mods = argv or ["clips_core", "clips_sit", "clips_life", "clips_fire", "clips_cat", "clips_home", "clips_combat"]
 src = os.path.join(C.BLEND, "03_animated.blend")
 if not os.path.exists(src) or "--fresh" in sys.argv:
     src = os.path.join(C.BLEND, "02_rigged.blend")

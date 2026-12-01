@@ -9839,6 +9839,11 @@ MonoBehaviour:
     y: -1.7
     width: 4.3
     height: 1.4000001
+  - serializedVersion: 2
+    x: 1.5
+    y: -2.6
+    width: 1.1
+    height: 2.1
 --- !u!1 &560058486
 GameObject:
   m_ObjectHideFlags: 0

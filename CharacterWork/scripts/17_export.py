@@ -1,4 +1,4 @@
-"""Stage 4 — export.
+"""Stage 4 ??export.
  - export/Blender/AmberGirl_01_Retouched.blend, AmberGirl_02_Rigged_Animated.blend (texture packed)
  - export/Unity/AmberGirl.fbx                     character: mesh + deform skeleton (no controls), rest pose
  - export/Unity/Animations/AmberGirl@<Clip>.fbx   one take per file (skeleton + mesh for blend-shape curves)
@@ -10,6 +10,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import common as C, animlib as AL
 from mathutils import Quaternion, Vector
 
+ONLY = None
+if "--" in sys.argv and "--only" in sys.argv:
+    ONLY = set(sys.argv[sys.argv.index("--only") + 1].split(","))
+CHAR = "--char" in sys.argv          # with --only: also re-export the character FBX (mesh / UV changes)
 UNITY_DIR = os.path.join(os.path.dirname(C.W), "Assets", "AmberDays", "Art", "Characters", "AmberGirl")
 OUT = os.path.join(C.EXPORT, "Unity")
 ANIM = os.path.join(OUT, "Animations")
@@ -18,7 +22,7 @@ for d in (OUT, ANIM, BL):
     os.makedirs(d, exist_ok=True)
 
 # ---------------------------------------------------------------- blend deliverables
-for src, dst in (("01_retouched.blend", "AmberGirl_01_Retouched.blend"), ("03_animated.blend", "AmberGirl_02_Rigged_Animated.blend")):
+for src, dst in ((() if ONLY else (("01_retouched.blend", "AmberGirl_01_Retouched.blend"),)) + (("03_animated.blend", "AmberGirl_02_Rigged_Animated.blend"),)):
     bpy.ops.wm.open_mainfile(filepath=os.path.join(C.BLEND, src))
     for a in [a for a in bpy.data.actions if a.name.startswith("Probe_")]:
         bpy.data.actions.remove(a)
@@ -66,7 +70,8 @@ for pb in rig.pose.bones:
     pb.rotation_quaternion = Quaternion(); pb.location = Vector()
 sc.frame_set(0)
 select_export()
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "AmberGirl.fbx"), bake_anim=False, **COMMON)
+if not ONLY or CHAR:
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "AmberGirl.fbx"), bake_anim=False, **COMMON)
 print("EXPORTED AmberGirl.fbx")
 
 # ---------------------------------------------------------------- clips
@@ -78,7 +83,8 @@ for act in acts:
     sc.frame_start, sc.frame_end = 0, T
     select_export()
     path = os.path.join(ANIM, f"AmberGirl@{act.name}.fbx")
-    bpy.ops.export_scene.fbx(filepath=path, bake_anim=True, bake_anim_use_all_bones=True,
+    if not ONLY or act.name in ONLY:
+      bpy.ops.export_scene.fbx(filepath=path, bake_anim=True, bake_anim_use_all_bones=True,
                              bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False,
                              bake_anim_force_startend_keying=True, bake_anim_step=1.0,
                              bake_anim_simplify_factor=0.0, **COMMON)
@@ -101,7 +107,8 @@ for c in manifest["clips"]:
         c["events"] += [{"time": 0.0, "function": "OnFootstep", "param": "L"}, {"time": 0.5, "function": "OnFootstep", "param": "R"}]
     if c["name"] == "Run":
         c["events"] += [{"time": 0.0, "function": "OnFootstep", "param": "L"}, {"time": 0.5, "function": "OnFootstep", "param": "R"}]
-manifest["nativeSpeeds"] = {"Walk": 0.375, "Run": 1.2405}
+from clips_core import WALK_SPEED, RUN_SPEED
+manifest["nativeSpeeds"] = {"Walk": round(WALK_SPEED, 4), "Run": round(RUN_SPEED, 4)}
 json.dump(manifest, open(os.path.join(OUT, "AmberGirl_animations.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 
 # texture
@@ -112,9 +119,12 @@ shutil.copy2(tex_src, os.path.join(OUT, "Textures", "T_AmberGirl_BaseColor.png")
 # ---------------------------------------------------------------- copy into the Unity project
 os.makedirs(os.path.join(UNITY_DIR, "Animations"), exist_ok=True)
 os.makedirs(os.path.join(UNITY_DIR, "Textures"), exist_ok=True)
-shutil.copy2(os.path.join(OUT, "AmberGirl.fbx"), os.path.join(UNITY_DIR, "AmberGirl.fbx"))
+if not ONLY or CHAR:
+    shutil.copy2(os.path.join(OUT, "AmberGirl.fbx"), os.path.join(UNITY_DIR, "AmberGirl.fbx"))
 shutil.copy2(os.path.join(OUT, "Textures", "T_AmberGirl_BaseColor.png"), os.path.join(UNITY_DIR, "Textures", "T_AmberGirl_BaseColor.png"))
 shutil.copy2(os.path.join(OUT, "AmberGirl_animations.json"), os.path.join(UNITY_DIR, "AmberGirl_animations.json"))
 for f in os.listdir(ANIM):
+    if ONLY and f.replace("AmberGirl@", "").replace(".fbx", "") not in ONLY:
+        continue
     shutil.copy2(os.path.join(ANIM, f), os.path.join(UNITY_DIR, "Animations", f))
 print("DONE", len(manifest["clips"]), "clips")

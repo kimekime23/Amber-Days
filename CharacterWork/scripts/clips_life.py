@@ -86,9 +86,10 @@ TURN_R = turn_clip("Turn_Right", -90)
 # ------------------------------------------------------------------ Sleep cycle (bed)
 LIE = M(STAND, {
     "IK:ik_leg_L": 0, "IK:ik_leg_R": 0,
-    "Hips": dict(fwd=-90), "Hips@loc": (0, 0.02, -0.035),
-    "Spine": dict(fwd=4), "Chest": dict(fwd=2), "Neck": dict(fwd=14), "Head": dict(fwd=22, lean=6),
-    "*:UpperLeg": dict(fwd=8, out=4), "*:LowerLeg": dict(bend=10), "*:Foot": dict(up=-25),
+    # reclined on the pillow (not flat): the SD head is ~0.6 m, lying flat would push it through the mattress
+    "Hips": dict(fwd=-60), "Hips@loc": (0, 0.02, -0.12),
+    "Spine": dict(fwd=4), "Chest": dict(fwd=2), "Neck": dict(fwd=6), "Head": dict(fwd=14, lean=6),
+    "*:UpperLeg": dict(fwd=22, out=4), "*:LowerLeg": dict(bend=6), "*:Foot": dict(up=-10),
     "*:UpperArm": dict(down=30, fwd=35), "*:LowerArm": dict(bend=55), "*:Hand": dict(down=5)})
 
 
@@ -100,18 +101,47 @@ def _sleep_ov(f):
 
 
 SLEEP = Clip("Sleep", 120, loop=True, keys=[(0, LIE)], overlay=_sleep_ov, root_frame="bed", world=["Bed"],
+             curves={"BlanketCover": [(0, 1), (120, 1)], "BlanketFold": [(0, 0), (120, 0)]},
              notes="Lying on the back, slow breathing. Root = lying point on the mattress; head toward root +Y(Blender)/-Z(Unity).")
 
+# sitting up in bed, legs stretched forward on the mattress (start of Lie_Down, end of Wake_Up, between the scoot clips)
+BED_SIT = M(STAND, {"IK:ik_leg_L": 0, "IK:ik_leg_R": 0, "Hips": dict(fwd=-10), "Hips@loc": (0, 0.03, -0.14),
+                    "*:UpperLeg": dict(fwd=90, out=6), "*:LowerLeg": dict(bend=5), "Spine": dict(fwd=6), "Head": dict(fwd=4),
+                    "*:UpperArm": dict(down=40, fwd=30), "*:LowerArm": dict(bend=20)})
+# leaning back on both hands planted behind the hips, knees drawn up (pushing the body across the mattress)
+_PLANT = {"*:UpperArm": dict(down=62, fwd=-32, twist=0), "*:LowerArm": dict(bend=8), "*:Hand": dict(down=-30), "Spine": dict(fwd=-8), "Chest": dict(fwd=-4)}
+
 LIE_DOWN = Clip("Lie_Down", 48, keys=[
-    (0, SIT),
-    (12, M(SIT, {"Spine": dict(fwd=-20), "Hips": dict(fwd=-14), "*:UpperLeg": dict(fwd=95), "*:LowerLeg": dict(bend=60),
-                 "*:UpperArm": dict(down=55, fwd=-25)})),
-    (24, M(LIE, {"Hips": dict(fwd=-70), "*:UpperLeg": dict(fwd=70), "*:LowerLeg": dict(bend=55), "Head": dict(fwd=35)})),
-    (36, M(LIE, {"*:UpperLeg": dict(fwd=18), "*:LowerLeg": dict(bend=10)})),
+    (0, BED_SIT),
+    (14, M(LIE, {"Hips": dict(fwd=-40), "*:UpperLeg": dict(fwd=60), "*:LowerLeg": dict(bend=20), "Head": dict(fwd=30),
+                 "*:UpperArm": dict(down=55, fwd=-10), "*:LowerArm": dict(bend=20)})),
+    (30, M(LIE, {"*:UpperLeg": dict(fwd=18), "*:LowerLeg": dict(bend=10)})),
     (48, LIE),
 ], overlay=lambda f: {"SK:Blink": sm(30, 46, f), "SK:Mouth_Smile": window(f, 20, 36, 6)},
-    curves={"RootBlend": [(0, 0), (10, 0), (34, 1), (48, 1)]}, root_frame="bed_blend", world=["Bed"],
-    notes="From sitting on the bed's foot edge (RootBlend 0) lie back to the lying point (RootBlend 1).")
+    curves={"RootBlend": [(0, 0), (6, 0), (30, 1), (48, 1)],
+            "BlanketFold": [(0, 0), (12, 1), (48, 1)], "BlanketCover": [(0, 0), (48, 0)]}, root_frame="bed_blend", world=["Bed"],
+    notes="From sitting up in bed with the legs stretched out (RootBlend 0, after Bed_Scoot_In) lie back to the lying point (RootBlend 1).")
+
+BED_SCOOT_IN = Clip("Bed_Scoot_In", 44, keys=[
+    (0, SIT),
+    (10, M(SIT, _PLANT, {"*:UpperLeg": dict(fwd=100), "*:LowerLeg": dict(bend=95)})),
+    (24, M(BED_SIT, _PLANT, {"Hips@loc": (0, 0.03, -0.12), "*:UpperLeg": dict(fwd=108, out=10), "*:LowerLeg": dict(bend=70)})),
+    (36, M(BED_SIT, {"*:UpperArm": dict(down=50, fwd=10), "*:LowerArm": dict(bend=15)})),
+    (44, BED_SIT),
+], overlay=lambda f: {"SK:Mouth_Smile": window(f, 30, 44, 6)},
+    curves={"RootBlend": [(0, 0), (8, 0), (32, 1), (44, 1)]}, root_frame="bed", world=["Bed"],
+    notes="Sitting on the bed's side edge facing out (RootBlend 0) -> hands planted behind, knees up, swing the legs onto the bed "
+          "and push back to sitting up in bed (RootBlend 1). Game: move root edge -> sit point and turn 90 deg along the same curve.")
+
+BED_SCOOT_OUT = Clip("Bed_Scoot_Out", 44, keys=[
+    (0, BED_SIT),
+    (8, M(BED_SIT, {"*:UpperArm": dict(down=50, fwd=10), "*:LowerArm": dict(bend=15)})),
+    (20, M(BED_SIT, _PLANT, {"Hips@loc": (0, 0.03, -0.12), "*:UpperLeg": dict(fwd=108, out=10), "*:LowerLeg": dict(bend=70)})),
+    (34, M(SIT, _PLANT, {"*:UpperLeg": dict(fwd=100), "*:LowerLeg": dict(bend=95)})),
+    (44, SIT),
+], curves={"RootBlend": [(0, 1), (10, 1), (34, 0), (44, 0)]}, root_frame="bed", world=["Bed"],
+    notes="Sitting up in bed (RootBlend 1) -> hands planted, swing the legs off the side and push to the edge (RootBlend 0), "
+          "sitting with the legs down. Follow with Stand_Up.")
 
 WAKE_UP = Clip("Wake_Up", 96, keys=[
     (0, LIE),
@@ -126,15 +156,17 @@ WAKE_UP = Clip("Wake_Up", 96, keys=[
     (60, M(STAND, {"IK:ik_leg_L": 0, "IK:ik_leg_R": 0, "Hips": dict(fwd=-10), "Hips@loc": (0, 0.03, -0.14),
                    "*:UpperLeg": dict(fwd=90, out=6), "*:LowerLeg": dict(bend=5), "Spine": dict(fwd=6), "Head": dict(fwd=12),
                    "*:UpperArm": dict(down=10, fwd=70, twist=-20), "*:LowerArm": dict(bend=110, down=-40)}, HANDS_GRIP)),
-    (78, M(SIT, {"*:UpperLeg": dict(fwd=88), "*:LowerLeg": dict(bend=45), "Spine": dict(fwd=4)})),
-    (96, SIT),
+    (78, M(BED_SIT, {"Spine": dict(fwd=4)})),
+    (96, BED_SIT),
 ], overlay=lambda f: {"SK:Blink": max(1 - sm(14, 22, f), 0.7 * window(f, 40, 62, 3), blink(f, [84])),
                       "SK:Mouth_Open": 0.9 * window(f, 24, 38, 5),
                       "L:LowerArm": dict(bend=6 * math.sin(TAU * f / 7.0) * window(f, 42, 60, 3)),
                       "R:LowerArm": dict(bend=6 * math.sin(TAU * f / 7.0 + 1.5) * window(f, 42, 60, 3)),
                       "SK:Mouth_Smile": window(f, 80, 96, 6)},
-    curves={"RootBlend": [(0, 1), (62, 1), (86, 0), (96, 0)]}, root_frame="bed_blend", world=["Bed"],
-    notes="Lying (RootBlend 1) -> sit up, yawn, rub eyes -> scoot to the bed's foot edge and sit (RootBlend 0). Follow with Stand_Up.")
+    curves={"RootBlend": [(0, 1), (62, 1), (86, 0), (96, 0)],
+            "BlanketCover": [(0, 1), (6, 1), (26, 0), (96, 0)], "BlanketFold": [(0, 0), (6, 0), (26, 1), (96, 1)]}, root_frame="bed_blend", world=["Bed"],
+    notes="Lying (RootBlend 1) -> sit up, yawn, rub eyes -> scoot down the bed to sitting up with the legs out (RootBlend 0). "
+          "Follow with Bed_Scoot_Out (automatic in the controller), then Stand_Up.")
 
 # ------------------------------------------------------------------ Pick up / carry / put down
 REACH_LOW = M(SQUAT, {"Hips@loc": (0, 0.035, -0.09), "Spine": dict(fwd=30), "Chest": dict(fwd=15), "Head": dict(fwd=-12)},
@@ -204,4 +236,18 @@ SIT_EAT = Clip("Sit_Eat", 96, keys=[
     props=[("Cookie", "RightHand_Socket", 0, 96)], root_frame="seat", world=["Seat"],
     notes="Seated: two bites of a snack, chewing with happy eyes.")
 
-CLIPS = [STRETCH, WAVE, TURN_L, TURN_R, SLEEP, LIE_DOWN, WAKE_UP, PICK_UP, CARRY, PUT_DOWN, SIT_DRINK, SIT_EAT]
+# ------------------------------------------------------------------ Cover_Blanket (lying, pull the blanket up to the chin)
+REACH_BLANKET = M(LIE, {"*:UpperArm": dict(down=40, fwd=60), "*:LowerArm": dict(bend=15), "*:Hand": dict(down=25),
+                        "Neck": dict(fwd=14), "Head": dict(fwd=22), "Chest": dict(fwd=8)}, HANDS_GRIP)
+PULL_HIGH = M(LIE, {"*:UpperArm": dict(down=20, fwd=55), "*:LowerArm": dict(bend=95), "*:Hand": dict(down=10)}, HANDS_GRIP)
+COVER_BLANKET = Clip("Cover_Blanket", 54, keys=[
+    (0, LIE), (12, REACH_BLANKET), (16, REACH_BLANKET), (34, PULL_HIGH), (42, M(PULL_HIGH, {"Chest": dict(fwd=-2)})),
+    (54, LIE),
+], overlay=lambda f: {"SK:Mouth_Smile": window(f, 34, 54, 6), "SK:Eyes_Happy": window(f, 36, 46, 4),
+                      "SK:Blink": sm(44, 54, f)},
+    curves={"BlanketFold": [(0, 1), (16, 1), (34, 0), (54, 0)], "BlanketCover": [(0, 0), (16, 0), (34, 1), (54, 1)]},
+    root_frame="bed", world=["Bed"],
+    notes="Lying in bed (Lie_Down -> Cover_Blanket -> Sleep): grab the folded blanket and pull it up to the chest. "
+          "BlanketFold/BlanketCover curves drive the bed blanket blend shapes (BedBlanket component).")
+
+CLIPS = [STRETCH, WAVE, TURN_L, TURN_R, SLEEP, LIE_DOWN, BED_SCOOT_IN, BED_SCOOT_OUT, COVER_BLANKET, WAKE_UP, PICK_UP, CARRY, PUT_DOWN, SIT_DRINK, SIT_EAT]

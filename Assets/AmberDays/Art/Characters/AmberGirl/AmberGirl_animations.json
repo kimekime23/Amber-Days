@@ -34,6 +34,70 @@
    "notes": "Kneeling: push the hugged logs into the hearth (release f25), dust off hands with two claps."
   },
   {
+   "name": "Bed_Scoot_In",
+   "file": "Animations/AmberGirl@Bed_Scoot_In.fbx",
+   "frames": 44,
+   "seconds": 1.4667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "bed",
+   "events": [],
+   "curves": {
+    "RootBlend": [
+     [
+      0.0,
+      0
+     ],
+     [
+      0.18182,
+      0
+     ],
+     [
+      0.72727,
+      1
+     ],
+     [
+      1.0,
+      1
+     ]
+    ]
+   },
+   "props": [],
+   "notes": "Sitting on the bed's side edge facing out (RootBlend 0) -> hands planted behind, knees up, swing the legs onto the bed and push back to sitting up in bed (RootBlend 1). Game: move root edge -> sit point and turn 90 deg along the same curve."
+  },
+  {
+   "name": "Bed_Scoot_Out",
+   "file": "Animations/AmberGirl@Bed_Scoot_Out.fbx",
+   "frames": 44,
+   "seconds": 1.4667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "bed",
+   "events": [],
+   "curves": {
+    "RootBlend": [
+     [
+      0.0,
+      1
+     ],
+     [
+      0.22727,
+      1
+     ],
+     [
+      0.77273,
+      0
+     ],
+     [
+      1.0,
+      0
+     ]
+    ]
+   },
+   "props": [],
+   "notes": "Sitting up in bed (RootBlend 1) -> hands planted, swing the legs off the side and push to the edge (RootBlend 0), sitting with the legs down. Follow with Stand_Up."
+  },
+  {
    "name": "Carry",
    "file": "Animations/AmberGirl@Carry.fbx",
    "frames": 60,
@@ -84,6 +148,56 @@
     }
    ],
    "notes": "Reading pose -> close the book (swap at f18), hold it in the left hand."
+  },
+  {
+   "name": "Cover_Blanket",
+   "file": "Animations/AmberGirl@Cover_Blanket.fbx",
+   "frames": 54,
+   "seconds": 1.8,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "bed",
+   "events": [],
+   "curves": {
+    "BlanketFold": [
+     [
+      0.0,
+      1
+     ],
+     [
+      0.2963,
+      1
+     ],
+     [
+      0.62963,
+      0
+     ],
+     [
+      1.0,
+      0
+     ]
+    ],
+    "BlanketCover": [
+     [
+      0.0,
+      0
+     ],
+     [
+      0.2963,
+      0
+     ],
+     [
+      0.62963,
+      1
+     ],
+     [
+      1.0,
+      1
+     ]
+    ]
+   },
+   "props": [],
+   "notes": "Lying in bed (Lie_Down -> Cover_Blanket -> Sleep): grab the folded blanket and pull it up to the chest. BlanketFold/BlanketCover curves drive the bed blanket blend shapes (BedBlanket component)."
   },
   {
    "name": "Drink",
@@ -300,21 +414,45 @@
       0
      ],
      [
-      0.20833,
+      0.125,
       0
      ],
      [
-      0.70833,
+      0.625,
       1
      ],
      [
       1.0,
       1
      ]
+    ],
+    "BlanketFold": [
+     [
+      0.0,
+      0
+     ],
+     [
+      0.25,
+      1
+     ],
+     [
+      1.0,
+      1
+     ]
+    ],
+    "BlanketCover": [
+     [
+      0.0,
+      0
+     ],
+     [
+      1.0,
+      0
+     ]
     ]
    },
    "props": [],
-   "notes": "From sitting on the bed's foot edge (RootBlend 0) lie back to the lying point (RootBlend 1)."
+   "notes": "From sitting up in bed with the legs stretched out (RootBlend 0, after Bed_Scoot_In) lie back to the lying point (RootBlend 1)."
   },
   {
    "name": "Light_Fire",
@@ -401,6 +539,26 @@
     }
    ],
    "notes": "Closed book in the left hand -> open it with the right hand (swap to open-book prop at f22) -> reading pose."
+  },
+  {
+   "name": "Pan_Hold",
+   "file": "Animations/AmberGirl@Pan_Hold.fbx",
+   "frames": 60,
+   "seconds": 2.0,
+   "loop": true,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [],
+   "curves": {},
+   "props": [
+    {
+     "prop": "FryingPan",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Standing with the pan resting forward-down at the right front (also the upper-body layer while walking)."
   },
   {
    "name": "Pet_Cat",
@@ -603,7 +761,7 @@
    ],
    "curves": {},
    "props": [],
-   "notes": "Light SD run. In-place. Native ground speed 1.241 m/s (stride 0.44 m/cycle-foot travel 0.22). Drive Animator speed = moveSpeed / 1.241 to keep feet planted."
+   "notes": "Bounding SD run. In-place. Native ground speed 2.143 m/s (stride 0.44 m/cycle-foot travel 0.22). Drive Animator speed = moveSpeed / 2.143 to keep feet planted."
   },
   {
    "name": "Sit_Down",
@@ -703,7 +861,28 @@
    "rootMotionRotation": false,
    "rootFrame": "bed",
    "events": [],
-   "curves": {},
+   "curves": {
+    "BlanketCover": [
+     [
+      0.0,
+      1
+     ],
+     [
+      1.0,
+      1
+     ]
+    ],
+    "BlanketFold": [
+     [
+      0.0,
+      0
+     ],
+     [
+      1.0,
+      0
+     ]
+    ]
+   },
    "props": [],
    "notes": "Lying on the back, slow breathing. Root = lying point on the mattress; head toward root +Y(Blender)/-Z(Unity)."
   },
@@ -755,6 +934,32 @@
    "curves": {},
    "props": [],
    "notes": "Big morning stretch on tiptoes with a yawn."
+  },
+  {
+   "name": "Swing_Pan",
+   "file": "Animations/AmberGirl@Swing_Pan.fbx",
+   "frames": 38,
+   "seconds": 1.2667,
+   "loop": false,
+   "rootMotionRotation": false,
+   "rootFrame": "floor",
+   "events": [
+    {
+     "time": 0.36842,
+     "function": "OnInteractionHit",
+     "param": "SwingHit"
+    }
+   ],
+   "curves": {},
+   "props": [
+    {
+     "prop": "FryingPan",
+     "socket": "RightHand_Socket",
+     "from": 0.0,
+     "to": 1.0
+    }
+   ],
+   "notes": "Frying pan forehand swing: back-swing out to the right, sweep across the front at chest height (hit event 0.47 s), follow-through to the left, recover."
   },
   {
    "name": "Turn_Left",
@@ -809,16 +1014,52 @@
       1.0,
       0
      ]
+    ],
+    "BlanketCover": [
+     [
+      0.0,
+      1
+     ],
+     [
+      0.0625,
+      1
+     ],
+     [
+      0.27083,
+      0
+     ],
+     [
+      1.0,
+      0
+     ]
+    ],
+    "BlanketFold": [
+     [
+      0.0,
+      0
+     ],
+     [
+      0.0625,
+      0
+     ],
+     [
+      0.27083,
+      1
+     ],
+     [
+      1.0,
+      1
+     ]
     ]
    },
    "props": [],
-   "notes": "Lying (RootBlend 1) -> sit up, yawn, rub eyes -> scoot to the bed's foot edge and sit (RootBlend 0). Follow with Stand_Up."
+   "notes": "Lying (RootBlend 1) -> sit up, yawn, rub eyes -> scoot down the bed to sitting up with the legs out (RootBlend 0). Follow with Bed_Scoot_Out (automatic in the controller), then Stand_Up."
   },
   {
    "name": "Walk",
    "file": "Animations/AmberGirl@Walk.fbx",
-   "frames": 20,
-   "seconds": 0.6667,
+   "frames": 15,
+   "seconds": 0.5,
    "loop": true,
    "rootMotionRotation": false,
    "rootFrame": "floor",
@@ -836,7 +1077,7 @@
    ],
    "curves": {},
    "props": [],
-   "notes": "Bouncy toddler walk. In-place. Native ground speed 0.375 m/s (stride 0.30 m/cycle-foot travel 0.15). Drive Animator speed = moveSpeed / 0.375 to keep feet planted."
+   "notes": "Bouncy SD trot (short hop between steps). In-place. Native ground speed 1.290 m/s (stride 0.40 m/cycle-foot travel 0.20). Drive Animator speed = moveSpeed / 1.290 to keep feet planted."
   },
   {
    "name": "Wave",
@@ -873,7 +1114,7 @@
   }
  ],
  "nativeSpeeds": {
-  "Walk": 0.375,
-  "Run": 1.2405
+  "Walk": 1.2903,
+  "Run": 2.1429
  }
 }

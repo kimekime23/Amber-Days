@@ -1,4 +1,4 @@
-"""Stage 1 — retouch.
+﻿"""Stage 1 ??retouch.
 - Re-import the original FBX (original file is never modified), apply transforms.
 - Rename object/material, convert the basecolor to PNG and relink.
 - Label every vertex with a PART_* group (by mesh island).
@@ -50,13 +50,17 @@ def tex_rgb(uv):
     return tex[i], tex[i + 1], tex[i + 2]
 
 
-# ---------------------------------------------------------------- part labels
 me = o.data
+
+# ---------------------------------------------------------------- part labels
 bm = bmesh.new(); bm.from_mesh(me)
 isl, groups = C.islands(bm)
 labels = []
 for g in groups:
-    labels.append(C.classify_island([bm.verts[i].co.copy() for i in g]))
+    cos = [bm.verts[i].co.copy() for i in g]
+    lab = C.classify_island(cos)
+    cen = sum(cos, Vector()) / len(cos)
+    labels.append(lab)
 part_of_vert = [labels[isl[i]] for i in range(len(bm.verts))]
 print("PARTS", sorted(set(labels)))
 
@@ -262,7 +266,7 @@ def smile_key(k, u, t):
 add_grid([[(u, t) for u in cover_us] for t in (0.0, 1.0)], line_uv, smile_key,
          lambda u, t: (mx + u * 0.001, mz + t * 0.0002, IN))
 
-# open mouth: rings of an ellipse (r = 0.. 1) — "O" and "D" shapes
+# open mouth: rings of an ellipse (r = 0.. 1) ??"O" and "D" shapes
 NR = 16
 angles = [2 * math.pi * i / NR for i in range(NR + 1)]
 
@@ -286,8 +290,8 @@ for xx in (0.0, 0.02, -0.02):
     for zz in (0.24, 0.26, 0.28, 0.3):
         # body is not in head bvh: build a ray cast on full mesh later; sample via object after to_mesh
         pass
-bl_center = Vector((0.0, -0.012, 0.207))
-bl_rad = Vector((0.148, 0.086, 0.068))
+bl_center = Vector((0.0, -0.012, 0.200))
+bl_rad = Vector((0.148, 0.086, 0.058))      # top at ~0.258 (was 0.275): less exposed when the coat side lifts
 res = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0)
 bl_verts = res["verts"]
 for v in bl_verts:
@@ -330,6 +334,14 @@ for xx in (0.0, 0.015, -0.015, 0.03):
             cands.append((lum(c), uv, (xx, zz)))
 cands.sort(key=lambda t: t[0])
 bloomer_uv = cands[len(cands) // 2][1] if cands else skin_uv
+# Cream instead of dress-brown: when an arm lifts the coat side (cape-like weights) the body interior opens
+# and a brown bloomer top read as a dark blob on the coat. Use the coat's own cream texel so it reads as lining.
+ok, loc, nor, fi = o.ray_cast(Vector((1.0, 0.02, 0.23)), Vector((-1, 0, 0)))
+if ok:
+    p = me.polygons[fi]
+    cream = uvl[p.loop_indices[0]].uv.copy()
+    if lum(tex_rgb(cream)) > 0.6:
+        bloomer_uv = cream
 print("BLOOMER", cands[len(cands) // 2][2] if cands else None, tuple(round(c, 3) for c in tex_rgb(bloomer_uv)))
 for p in me.polygons:
     if all(v in bl_set for v in p.vertices):
@@ -375,6 +387,12 @@ for k in o.data.shape_keys.key_blocks:   # Blender 5.x creates new keys at value
 # smooth shading for the patches
 for p in me.polygons:
     p.use_smooth = True
+
+# overlay patches: consistent winding (Unity shades back faces dark) + mip-safe colour swatches
+import faceswatch as FS
+print("FACESWATCH flipped", FS.fix_winding(o))
+FS.apply(C.W, o, img, FS.default_colors(o, img))
+img.save()
 
 o["parts"] = sorted(by.keys()) + ["BLOOMERS", "FACEFX"]
 print("VERTS", len(me.vertices), "FACES", len(me.polygons), "PATCH", len(pv_ids), "BLOOMER", len(bl_set))

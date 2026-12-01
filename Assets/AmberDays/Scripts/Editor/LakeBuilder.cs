@@ -40,6 +40,7 @@ namespace AmberDays.EditorTools
             Rect.MinMaxRect(1.5f, -0.5f, 6f, 6f),     // 호숫가 동쪽
             Rect.MinMaxRect(2.45f, -5.1f, 3.55f, 0f), // 부두
             Rect.MinMaxRect(-10.8f, -1.7f, -6.5f, -0.3f), // 오두막 가는 오솔길
+            Rect.MinMaxRect(1.5f, -2.6f, 2.6f, -0.5f),    // 풀밭 → 부두 물가(없으면 서쪽에서 오다 풀밭 모서리에 막힘)
         };
 
         public static void BuildMenu()
@@ -355,30 +356,85 @@ namespace AmberDays.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        /// <summary>GameplayBuilder도 부름: 방의 열린 쪽(-X) 가장자리에 호숫가 가는 표지판·상호작용·도착 지점.</summary>
+        /// <summary>오솔길이 방 바닥을 떠나는 x (방 +Z 열린 쪽, 카메라 쪽 마당 가운데).</summary>
+        const float YardPathX = 1.0f;
+
+        /// <summary>
+        /// GameplayBuilder도 부름: 방의 +Z 열린 쪽(카메라 쪽)에서 마당으로 내려가는 계단 + 흙 오솔길을 섬 가장자리까지 깔고,
+        /// 길 끝에 호숫가 표지판·상호작용·도착 지점. 걷기 영역(CottageYardPath)이 방 + 길이 되고, 길은 땅 높이(groundY)를 따라감.
+        /// </summary>
         public static void AddCottageExit(Transform gameplayRoot)
         {
             var old = gameplayRoot.Find(ExitName);
             if (old != null) Object.DestroyImmediate(old.gameObject);
 
-            var pos = PickExitSpot();
+            var L = SceneLayoutImporter.LoadLayout();
+            var wb = L.room.walkBoundsUnity;
+            var fl = L.room.floorUnity;
+            float gy = L.outdoor.groundY;
+            float px = YardPathX, z0 = fl.zMax;
+            // 길 끝: 섬 가장자리에서 1.3 m 안쪽
+            float zEnd = z0 + 1f;
+            while (zEnd < z0 + 12f && IslandShape.Inside(px, zEnd + 0.1f, 1.3f)) zEnd += 0.1f;
+
             var exit = new GameObject(ExitName).transform;
             exit.SetParent(gameplayRoot, false);
-            exit.position = pos;
+            exit.position = Vector3.zero;
 
-            // 바깥 방향: -X 가장자리면 -X, +Z 가장자리면 +Z
-            var outDir = pos.x <= -5.4f ? Vector3.left : Vector3.forward;
-            var side = Vector3.Cross(Vector3.up, outDir);
-            float outYaw = Mathf.Atan2(outDir.x, outDir.z) * Mathf.Rad2Deg;
-            Signpost(exit, pos + outDir * 0.15f + side * 0.45f, outYaw, "호숫가");
-            // 방 바깥으로 이어지는 디딤돌
+            // 걷기 영역: 방 + 오솔길(계단 포함) + 끝의 작은 공터
+            var area = exit.gameObject.AddComponent<CottageYardPath>();
+            area.room = Rect.MinMaxRect(wb.xMin, wb.zMin, wb.xMax, wb.zMax);
+            area.floor = Rect.MinMaxRect(fl.xMin, fl.zMin, fl.xMax, fl.zMax);
+            area.groundY = gy;
+            area.stepDepth = 0.5f;
+            area.freeYard = true;
+            area.posts = CottageYardPath.TreePosts(L);
+            area.path = new[]
+            {
+                Rect.MinMaxRect(px - 0.6f, wb.zMax - 0.3f, px + 0.6f, zEnd + 0.3f),
+                Rect.MinMaxRect(px - 1.1f, zEnd - 0.9f, px + 1.1f, zEnd + 0.5f),
+            };
+
+            // 나무 계단 두 칸(방 바닥 0 → 땅 gy)
+            var wood = Mat("StepWood", new Color(0.55f, 0.37f, 0.22f), 0.12f);
+            for (int i = 0; i < 2; i++)
+            {
+                float top = gy * (i + 1) / 3f;
+                Prim(PrimitiveType.Cube, "Step" + (i + 1), exit, new Vector3(px, (top + gy) * 0.5f, z0 + 0.125f + i * 0.25f),
+                    new Vector3(1.3f, top - gy, 0.25f), wood);
+            }
+
+            // 흙 오솔길(살짝 구불구불) + 디딤돌
+            var dirt = Mat("YardDirt", new Color(0.62f, 0.47f, 0.31f), 0.05f);
+            var left = new List<Vector2>();
+            var right = new List<Vector2>();
+            for (float z = z0 + 0.45f; z <= zEnd + 0.35f; z += 0.25f)
+            {
+                float w = 0.5f + 0.06f * Mathf.Sin(z * 2.3f);
+                float c = px + 0.08f * Mathf.Sin(z * 1.1f + 0.5f);
+                left.Add(new Vector2(c - w, z));
+                right.Add(new Vector2(c + w + 0.04f * Mathf.Sin(z * 3.1f), z));
+            }
+            // 끝은 둥글게 넓혀 공터처럼
+            var outline = new List<Vector2>(right);
+            for (int i = 0; i <= 10; i++)
+            {
+                float a = i / 10f * Mathf.PI;
+                outline.Add(new Vector2(px + Mathf.Cos(a) * 1.0f, zEnd + 0.35f + Mathf.Sin(a) * 0.35f));
+            }
+            for (int i = left.Count - 1; i >= 0; i--) outline.Add(left[i]);
+            var dirtGo = MeshGo("YardPathDirt", exit, MeshBuilder.FlatPolygon(outline).ToMesh("YardPathDirt"), new Vector3(0f, gy + 0.014f, 0f), Vector3.one, dirt);
+            dirtGo.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             var stone = Mat("Stone", new Color(0.72f, 0.7f, 0.65f), 0.15f);
-            for (int i = 0; i < 4; i++)
-                Prim(PrimitiveType.Cylinder, "StepStone", exit, exit.InverseTransformPoint(pos + outDir * (0.75f + i * 0.65f) + side * (i % 2 == 0 ? 0.12f : -0.12f) + Vector3.up * 0.012f), new Vector3(0.4f, 0.015f, 0.34f), stone);
+            int n = 0;
+            for (float z = z0 + 0.9f; z < zEnd - 0.4f; z += 0.7f, n++)
+                Prim(PrimitiveType.Cylinder, "StepStone", exit, new Vector3(px + (n % 2 == 0 ? 0.13f : -0.13f), gy + 0.024f, z), new Vector3(0.42f, 0.015f, 0.34f), stone);
 
+            // 길 끝: 표지판(+Z, 섬 바깥 = 호숫가 쪽을 가리킴) + 상호작용 + 돌아올 때 도착 지점
+            Signpost(exit, new Vector3(px + 0.75f, gy, zEnd + 0.1f), 0f, "호숫가");
             var ipGo = new GameObject("GoToLake");
             ipGo.transform.SetParent(exit, false);
-            ipGo.transform.position = pos;
+            ipGo.transform.position = new Vector3(px, gy, zEnd);
             var ip = ipGo.AddComponent<InteractionPoint>();
             ip.targetName = "lake_path";
             ip.reach = 1.1f;
@@ -390,30 +446,24 @@ namespace AmberDays.EditorTools
 
             var entry = new GameObject("Entry_from_lake").AddComponent<SceneEntry>();
             entry.transform.SetParent(exit, false);
-            entry.transform.position = pos - outDir * 0.75f;
-            entry.transform.rotation = Quaternion.Euler(0f, outYaw + 180f, 0f);
+            entry.transform.position = new Vector3(px, gy, zEnd - 0.9f);
+            entry.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             entry.id = "from_lake";
+            Debug.Log($"[AmberDays] 호숫가 오솔길: 방 +Z 가장자리 x {px:0.0} → 길 끝 z {zEnd:0.00}");
         }
 
-        /// <summary>-X 열린 쪽 가장자리에서 가구 충돌·다른 상호작용 지점과 떨어진 첫 자리.</summary>
-        static Vector3 PickExitSpot()
+        /// <summary>디버그 창 버튼: 지금 열린 오두막 씬에 오솔길·출구만 다시 만듦(씬의 다른 것은 그대로, 저장은 직접).</summary>
+        public static void RebuildCottageExitMenu()
         {
-            var cols = Object.FindObjectsByType<FurnitureInstance>(FindObjectsSortMode.None).SelectMany(f => f.GetWorldColliders()).ToList();
-            var ips = Object.FindObjectsByType<InteractionPoint>(FindObjectsSortMode.None).Where(i => i.targetName != "lake_path").Select(i => i.transform.position).ToList();
-            // 열린 쪽 두 가장자리: -X 쪽(x=-5.55)과 +Z 쪽(z=4.75). 가구와 0.95 m, 다른 지점과 1.5 m 이상
-            var candidates = new List<Vector3>();
-            for (float z = 4.4f; z >= -4.2f; z -= 0.4f) candidates.Add(new Vector3(-5.55f, 0f, z));
-            for (float x = -5.2f; x <= 4.8f; x += 0.4f) candidates.Add(new Vector3(x, 0f, 4.75f));
-            foreach (var (minCol, minIp) in new[] { (0.95f, 1.5f), (0.7f, 1.2f) })
-                foreach (var c in candidates)
-                {
-                    bool free = cols.All(w => Dist(c, w) > minCol) && ips.All(p => new Vector2(p.x - c.x, p.z - c.z).magnitude > minIp);
-                    if (!free) continue;
-                    Debug.Log($"[AmberDays] 오두막 출입 지점: ({c.x:0.00}, {c.z:0.00})");
-                    return c;
-                }
-            Debug.LogWarning("[AmberDays] 오두막 출입 지점: 빈자리를 못 찾아 기본 위치 사용");
-            return candidates[0];
+            var gameplay = GameObject.Find(GameplayBuilder.RootName);
+            if (gameplay == null || SceneManager.GetActiveScene().path != AmberDaysProjectSetup.ScenePath)
+            {
+                EditorUtility.DisplayDialog("호숫가 오솔길", "오두막 씬(Cottage.unity)을 열고 다시 눌러 주세요.", "확인");
+                return;
+            }
+            Undo.RegisterFullObjectHierarchyUndo(gameplay, "호숫가 오솔길");
+            AddCottageExit(gameplay.transform);
+            EditorSceneManager.MarkSceneDirty(gameplay.scene);
         }
 
         static float Dist(Vector3 p, FootprintCollider.World c)

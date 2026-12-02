@@ -43,6 +43,8 @@ namespace AmberDays.Player
         public HeldItem Held { get; private set; }
         public Seat Seat { get; private set; }
         public PlayerAction Action { get; private set; }
+        /// <summary>옷 갈아입기(평상복/잠옷). Start에서 모델에 붙임.</summary>
+        public CharacterOutfit Outfit { get; private set; }
         public bool Reading;
         public bool Painting;
 
@@ -83,11 +85,20 @@ namespace AmberDays.Player
 
         void Start()
         {
+            // 옷(평상복/잠옷): 저장된 옷으로 시작(씬을 옮겨도 유지)
+            if (anim != null)
+            {
+                Outfit = anim.GetComponent<CharacterOutfit>();
+                if (Outfit == null) Outfit = anim.gameObject.AddComponent<CharacterOutfit>();
+                Outfit.player = this;
+                Outfit.Wear(CharacterOutfit.Saved, false);
+            }
             // 마당 호박·버섯 채집 + 호박·버섯·돌 충돌(PlayerInteractor.Start보다 먼저: 실행 순서 -10)
             if (layoutJson != null)
             {
                 YardHarvest.Setup();
                 SoupPot.Setup();   // 스토브 위 수프 냄비(채집한 호박·버섯으로)
+                Wardrobe.Setup();  // 트렁크 = 옷장(평상복 ↔ 잠옷)
             }
         }
 

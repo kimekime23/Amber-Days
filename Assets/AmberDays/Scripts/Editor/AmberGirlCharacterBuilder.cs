@@ -369,7 +369,9 @@ namespace AmberDays.EditorTools
             anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                smr.sharedMaterial = mat;
+                // 서브메시마다 같은 머티리얼(0 = 머리·얼굴, 1 = 평상복; 잠옷을 입으면 CharacterOutfit이 1번을 빼서 숨김)
+                int subs = smr.sharedMesh != null ? Mathf.Max(1, smr.sharedMesh.subMeshCount) : 1;
+                smr.sharedMaterials = Enumerable.Repeat(mat, subs).ToArray();
                 smr.updateWhenOffscreen = false;
                 smr.skinnedMotionVectors = false;
                 smr.quality = SkinQuality.Bone4;

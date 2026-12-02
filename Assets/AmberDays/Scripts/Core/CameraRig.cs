@@ -114,6 +114,15 @@ namespace AmberDays
             Place();
         }
 
+        /// <summary>확대도 감쇠 없이 바로(오프닝처럼 첫 화면부터 zoomOverride로 시작할 때).</summary>
+        public void SnapZoom()
+        {
+            if (cam == null) cam = GetComponent<Camera>();
+            if (zoomOverride > 0f) zoom = zoomOverride;
+            target = Focus();
+            Place();
+        }
+
         static float Damp(float a, float b, float lambda, float dt) => Mathf.Lerp(a, b, 1f - Mathf.Exp(-lambda * dt));
         static Vector3 Damp(Vector3 a, Vector3 b, float lambda, float dt) => Vector3.Lerp(a, b, 1f - Mathf.Exp(-lambda * dt));
 

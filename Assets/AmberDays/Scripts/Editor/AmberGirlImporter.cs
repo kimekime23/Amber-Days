@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -19,9 +19,17 @@ namespace AmberDays.EditorTools
         public const string CharacterFbx = Root + "AmberGirl.fbx";
         public const string ManifestPath = Root + "AmberGirl_animations.json";
 
-        public override uint GetVersion() => 3;
+        /// <summary>갈아입는 옷(잠옷 등): 같은 뼈대로 스키닝된 메시. 게임 중 CharacterOutfit이 Resources에서 불러 뼈대에 다시 묶음.</summary>
+        public const string OutfitDir = "Assets/AmberDays/Resources/Characters/";
 
-        static bool InRoot(string p) => p.Replace('\\', '/').StartsWith(Root);
+        public override uint GetVersion() => 5;
+
+        static bool InRoot(string p)
+        {
+            p = p.Replace('\\', '/');
+            var name = Path.GetFileName(p);
+            return p.StartsWith(Root) || (p.StartsWith(OutfitDir) && (name.StartsWith("AmberGirl_") || name.StartsWith("T_AmberGirl_")));
+        }
 
         [System.Serializable] public class EventInfo { public float time; public string function; public string param; }
         [System.Serializable] public class CurveKey { public float t; public float v; }
@@ -110,8 +118,19 @@ namespace AmberDays.EditorTools
             mi.materialImportMode = ModelImporterMaterialImportMode.None;
 
             var file = Path.GetFileName(assetPath);
+            if (assetPath.Replace('\\', '/').StartsWith(OutfitDir))
+            {
+                // 옷: 뼈 Transform만 있으면 됨(아바타·애니메이션 불필요)
+                mi.animationType = ModelImporterAnimationType.Generic;
+                mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+                mi.importAnimation = false;
+                mi.importConstraints = false;
+                mi.importBlendShapes = false;
+                return;
+            }
             if (file == "AmberGirl.fbx")
             {
+                mi.isReadable = true;   // 잠옷을 입을 때 평상복 삼각형을 뺀 사본을 만듦(CharacterOutfit)
                 mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 mi.importAnimation = false;
                 mi.importConstraints = false;

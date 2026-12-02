@@ -97,6 +97,10 @@ def sleeve_f(p):
 
 SLEEVE_SEAM_Z = 0.375     # sleeve stays attached to the coat only above this height (shoulder seam)
 
+# base-mesh parts that make up the everyday outfit (hidden while another outfit, e.g. pajamas, is worn).
+# 17_export puts these faces in material slot 1 (M_AmberGirl_Outfit); head / hair / face stay in slot 0.
+OUTFIT_PARTS = ("BODY", "HAND_L", "HAND_R", "LEG_L", "LEG_R", "SHOEBOW_L", "SHOEBOW_R", "NECKRIBBON", "BLOOMERS")
+
 
 def set_active(o):
     for x in bpy.context.view_layer.objects:

@@ -39,6 +39,18 @@ for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
 for a in [a for a in bpy.data.actions if a.name.startswith("Probe_")]:
     bpy.data.actions.remove(a)
+# outfit faces -> material slot 1 so Unity can hide the everyday outfit (other outfits, e.g. pajamas; CharacterOutfit.cs)
+if len(mesh.data.materials) == 1:
+    m_out = mesh.data.materials[0].copy()
+    m_out.name = "M_AmberGirl_Outfit"
+    mesh.data.materials.append(m_out)
+out_ids = {mesh.vertex_groups["PART_" + p].index for p in C.OUTFIT_PARTS if "PART_" + p in mesh.vertex_groups}
+in_out = [any(g.group in out_ids and g.weight > 0.5 for g in v.groups) for v in mesh.data.vertices]
+n_out = 0
+for poly in mesh.data.polygons:
+    poly.material_index = 1 if all(in_out[i] for i in poly.vertices) else 0
+    n_out += poly.material_index
+print("OUTFIT faces", n_out, "/", len(mesh.data.polygons))
 # vertex groups that are not bones are only labels for the pipeline
 for g in list(mesh.vertex_groups):
     if g.name.startswith("PART_"):

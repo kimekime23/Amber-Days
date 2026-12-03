@@ -70,6 +70,10 @@ namespace AmberDays.EditorTools
                 Row(("다이어리 UI", DiaryUiTest.RunMenu), ("호숫가 다녀오기", LakeTravelTest.RunMenu));
             }
 
+            Section("빌드", "Build/Windows/AmberDays.exe");
+            using (new EditorGUI.DisabledScope(playing))
+                Row(("Windows 빌드", BuildTool.BuildMenu));
+
             Section("캐릭터", null);
             using (new EditorGUI.DisabledScope(playing))
             {

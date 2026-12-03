@@ -106,7 +106,7 @@ namespace AmberDays
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = Time.deltaTime;   // 게임 시간 기준(게임은 timeScale을 안 바꿈; 오프라인 녹화 Time.captureFramerate와도 맞음)
             var active = SceneManager.GetActiveScene().name;
             if (active != scene)
             {

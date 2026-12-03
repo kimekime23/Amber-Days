@@ -61,3 +61,11 @@ Thumbs.db
 /Sound/_original/
 /Sound/_prev/
 
+
+# 도구 검수·중간 파일(다시 만들 수 있음)
+/Tools/DiarySheet/*.npy
+/Tools/DiarySheet/contact.png
+/Tools/DiarySheet/view.png
+/Tools/DiarySheet/zoom.png
+/Tools/SoundCheck/*.txt
+

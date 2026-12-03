@@ -10,7 +10,7 @@ namespace AmberDays.UI
     /// 물고기 도감(호숫가 전용). 오른쪽 위 하얀 "도감" 아이콘으로 열고, 낚시하는 동안엔 안 열림.
     /// 모양은 제공 PNG(Resources/UI/FishCodex)를 레이어로 쌓음:
     ///   인덱스 탭 → 왼쪽·오른쪽 종이(+ 장식) → 가죽 표지 테(가운데가 빈 그림, 똑딱이 끈 포함) → 닫기
-    /// - 왼쪽: 제목 띠 + 수집 칸(FishBook 어종 수만큼, 지금 4종). 낚은 물고기는 게임의 물고기 그림(FishArt), 못 낚은 건 실루엣 + ?
+    /// - 왼쪽: 제목 띠 + 수집 칸(FishBook 어종 수만큼, 지금 4종). 낚은 물고기는 수채화 그림(Resources/UI/Fish/fish_N, 없으면 FishArt), 못 낚은 건 실루엣 + ?
     /// - 오른쪽: 고른 물고기 상세(물속 장면에 그림, 정보 판에 크기·장소·처음 낚은 날·마리 수)
     /// 어종·기록은 FishBook과 fish.json(SaveService.LoadFish)만 씀. 칸 수를 늘리거나 없는 어종을 만들지 않음.
     /// 화면 크기에 맞춰 무대(1540×780)를 비율 그대로 줄이거나 키움.
@@ -149,6 +149,12 @@ namespace AmberDays.UI
             frame.name = "dexPhoto";
             frame.style.rotate = new Rotate(-3f);
             water.style.backgroundColor = (Color)new Color32(0xcf, 0xe2, 0xdf, 0xff);
+            var waterPng = FishArt.Png("photo_water");
+            if (waterPng != null)
+            {
+                water.style.backgroundImage = Background.FromTexture2D(waterPng);
+                water.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
+            }
             sceneFishHolder = JournalBook.At(new VisualElement { pickingMode = PickingMode.Ignore }, 0f, 0f);
             sceneFishHolder.style.left = sceneFishHolder.style.right = sceneFishHolder.style.top = sceneFishHolder.style.bottom = 0;
             sceneFishHolder.style.alignItems = Align.Center;
@@ -412,7 +418,7 @@ namespace AmberDays.UI
 
                 if (caught)
                 {
-                    var art = FishArt.Make(e.color, e.striped, false, 128f, 60f);
+                    var art = FishArt.Make(i, e.color, e.striped, 128f, 60f);
                     art.pickingMode = PickingMode.Ignore;
                     slot.Add(art);
                 }
@@ -464,7 +470,7 @@ namespace AmberDays.UI
                 slot.style.alignItems = Align.Center;
                 slot.style.justifyContent = Justify.Center;
                 VisualElement art;
-                if (caught) art = FishArt.Make(e.color, e.striped, false, 100f, 48f);
+                if (caught) art = FishArt.Make(i, e.color, e.striped, 100f, 48f);
                 else
                 {
                     art = new VisualElement();
@@ -498,7 +504,8 @@ namespace AmberDays.UI
             sceneFishHolder.Clear();
             if (caught)
             {
-                sceneFish = book != null ? FishArt.Make(e.color, e.striped, false, 170f, 82f) : FishArt.Make(e.color, e.striped, false, 230f, 110f);
+                int fi = Mathf.Clamp(selected, 0, FishBook.All.Length - 1);
+                sceneFish = book != null ? FishArt.Make(fi, e.color, e.striped, 170f, 82f) : FishArt.Make(fi, e.color, e.striped, 230f, 110f);
             }
             else
             {

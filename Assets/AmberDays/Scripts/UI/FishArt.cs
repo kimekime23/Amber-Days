@@ -6,6 +6,28 @@ namespace AmberDays.UI
     /// <summary>물고기 그림(왼쪽을 봄). 도감 카드와 다이어리 도감 탭에서 씀. silhouette면 못 잡은 물고기(흐린 그림자).</summary>
     public static class FishArt
     {
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> pngs = new System.Collections.Generic.Dictionary<string, Texture2D>();
+
+        /// <summary>Resources/UI/Fish/{file}.png(도감용 수채화 그림). 없으면 null(경고 없음).</summary>
+        public static Texture2D Png(string file)
+        {
+            if (!pngs.TryGetValue(file, out var t)) pngs[file] = t = Resources.Load<Texture2D>("UI/Fish/" + file);
+            return t;
+        }
+
+        /// <summary>도감 순서 index의 물고기. 수채화 PNG(fish_{index})가 있으면 그 그림, 없으면 painter2D 그림.</summary>
+        public static VisualElement Make(int index, Color color, bool striped, float w, float h)
+        {
+            var t = Png("fish_" + index);
+            if (t == null) return Make(color, striped, false, w, h);
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            e.style.width = w;
+            e.style.height = h;
+            e.style.backgroundImage = Background.FromTexture2D(t);
+            e.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            return e;
+        }
+
         public static VisualElement Make(Color color, bool striped, bool silhouette, float w, float h)
         {
             var e = new VisualElement { pickingMode = PickingMode.Ignore };

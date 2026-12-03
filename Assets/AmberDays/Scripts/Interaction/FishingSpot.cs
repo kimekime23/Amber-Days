@@ -149,6 +149,7 @@ namespace AmberDays.Interaction
                     if (t >= 1.1f)
                     {
                         Splash(bobberRest, 6);
+                        GameAudio.Play("sfx_splash", 0.8f);
                         waitFor = Random.Range(waitRange.x, waitRange.y);
                         Enter(State.Wait);
                     }
@@ -166,6 +167,7 @@ namespace AmberDays.Interaction
                     if (t >= waitFor)
                     {
                         Splash(bobberRest, 10);
+                        GameAudio.Play("sfx_bite");
                         StartBite();
                         Enter(State.Bite);
                     }
@@ -225,6 +227,7 @@ namespace AmberDays.Interaction
                     if (t >= 0.9f)
                     {
                         Splash(bobberRest, 8);
+                        GameAudio.Play("sfx_catch", 1f, 0f);
                         ShowCard();
                         Enter(State.Show);
                     }

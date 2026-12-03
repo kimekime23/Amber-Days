@@ -31,6 +31,7 @@ namespace AmberDays.Interaction
             a.At(0f, () => p.Play(PlayerAnimator.Action.Pick_Up));
             a.At(0.55f, () =>
             {
+                GameAudio.Play("sfx_cloth");
                 var at = p.Position + Vector3.up * (0.45f * p.characterHeight);
                 for (int i = 0; i < 9; i++)
                     Vfx.Smoke(at + Random.insideUnitSphere * 0.18f * p.characterHeight, new Color32(0xf6, 0xea, 0xd8, 0xff), 0.22f, 0.9f, 0.75f, 0.25f, 0.25f);

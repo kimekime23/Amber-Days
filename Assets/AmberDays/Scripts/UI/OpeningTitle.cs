@@ -100,6 +100,7 @@ namespace AmberDays.UI
             group.interactable = false;
             group.blocksRaycasts = false;
 
+            GameAudio.Play("sfx_title", 0.9f, 0f);   // 배경음악은 GameAudio가 처음부터 서서히 키움
             var sparkTex = MakeSparkTexture();
             BuildSparks(sparkTex, behindLogo: true);
             logoRect = MakeImage("Logo", logo, new Vector2(LogoWidth, LogoWidth * logo.height / logo.width));

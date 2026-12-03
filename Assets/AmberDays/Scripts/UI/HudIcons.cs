@@ -20,6 +20,11 @@ namespace AmberDays.UI
         /// <summary>하얀 아이콘 버튼. 아이콘 칸(icon)에 Shape를 여러 개 넣고 켜고 끌 수 있음.</summary>
         public static VisualElement Button(string name, string label, string tooltip, Action onClick, out Label text, params (string name, Shape shape)[] icons)
         {
+            if (onClick != null)
+            {
+                var act = onClick;
+                onClick = () => { GameAudio.Play("sfx_ui_click", 0.7f); act(); };
+            }
             // 신규 스타일(시험 적용): 원형 아이콘 버튼. 끄면 아래 예전 하얀 선 아이콘
             if (NewUi.On) return NewUi.RoundButton(name, label, tooltip, onClick, out text, icons);
             var b = new VisualElement { name = name, tooltip = tooltip, pickingMode = PickingMode.Position };

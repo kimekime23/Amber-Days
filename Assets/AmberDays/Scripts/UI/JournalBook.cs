@@ -64,7 +64,7 @@ namespace AmberDays.UI
                 close.style.backgroundImage = Background.FromTexture2D(t);
                 close.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
             }
-            close.AddManipulator(new Clickable(() => onClose?.Invoke()));
+            close.AddManipulator(new Clickable(() => { GameAudio.Play("sfx_ui_click", 0.7f); onClose?.Invoke(); }));
             close.RegisterCallback<PointerEnterEvent>(_ => close.style.scale = new Scale(new Vector2(1.08f, 1.08f)));
             close.RegisterCallback<PointerLeaveEvent>(_ => close.style.scale = new Scale(Vector2.one));
             root.Add(close);
@@ -115,7 +115,7 @@ namespace AmberDays.UI
             if (onClick != null)
             {
                 tab.pickingMode = PickingMode.Position;
-                tab.AddManipulator(new Clickable(onClick));
+                tab.AddManipulator(new Clickable(() => { GameAudio.Play("sfx_page", 0.6f); onClick(); }));
             }
             tabs.Add(tab);
             return tab;

@@ -302,6 +302,7 @@ namespace AmberDays.Player
                 h.transform.localPosition = new Vector3(0.15f, 0.5f, 0.2f);
             }
             if (anim != null) anim.SetCarrying(h.hands == 2);
+            GameAudio.Play("sfx_pickup", 0.8f);
             return h;
         }
 
@@ -313,6 +314,7 @@ namespace AmberDays.Player
             h.transform.SetParent(null, true);
             Held = null;
             if (anim != null) anim.SetCarrying(false);
+            GameAudio.Play("sfx_putdown", 0.7f);
             return h;
         }
 
@@ -330,6 +332,7 @@ namespace AmberDays.Player
             if (Held == null || Busy || Seat != null) return;
             var wp = Held.transform.position;
             for (int i = 0; i < 5; i++) Vfx.Smoke(wp, new Color32(0xf6, 0xe6, 0xcc, 0xff), 0.18f, 0.7f, 0.6f, 0.1f, 0.4f);
+            GameAudio.Play("sfx_putdown", 0.6f);
             ClearHeld();
         }
 

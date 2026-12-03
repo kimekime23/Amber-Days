@@ -782,6 +782,7 @@ namespace AmberDays.UI
             }
             Place(el, item);
             SaveItems();
+            GameAudio.Play("sfx_sticker", 0.8f);
         }
 
         void Place(VisualElement el, SaveService.DiaryItem item)
@@ -878,6 +879,7 @@ namespace AmberDays.UI
         {
             cur = SaveService.TodayKey;
             Render();
+            GameAudio.Play("sfx_page");
             overlay.style.display = DisplayStyle.Flex;
             open = true;
             PlayerController.InputBlocked = true;
@@ -894,6 +896,7 @@ namespace AmberDays.UI
                 if (dragNew) el.RemoveFromHierarchy(); else Place(el, (SaveService.DiaryItem)el.userData);
             }
             FlushText();
+            GameAudio.Play("sfx_page", 0.8f);
             overlay.style.display = DisplayStyle.None;
             open = false;
             PlayerController.InputBlocked = false;

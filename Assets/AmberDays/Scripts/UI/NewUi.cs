@@ -125,7 +125,7 @@ namespace AmberDays.UI
             b.RegisterCallback<PointerLeaveEvent>(_ => { if (b.enabledSelf && !Sel()) Look("normal"); });
             b.RegisterCallback<PointerDownEvent>(_ => { if (b.enabledSelf) Look("selected"); }, TrickleDown.TrickleDown);
             b.RegisterCallback<PointerUpEvent>(_ => { if (b.enabledSelf && !Sel()) Look("hover"); });
-            b.AddManipulator(new Clickable(() => { if (b.enabledSelf) onClick?.Invoke(); }));
+            b.AddManipulator(new Clickable(() => { if (b.enabledSelf) { GameAudio.Play("sfx_ui_click", 0.7f); onClick?.Invoke(); } }));
             return b;
         }
 

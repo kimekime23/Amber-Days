@@ -66,6 +66,7 @@ namespace AmberDays.Interaction
                 }, () =>
                 {
                     Destroy(o.gameObject);
+                    GameAudio.Play("sfx_wood_drop");
                     fire.AddLog();
                     for (int i = 0; i < 5; i++) Vfx.Smoke(fire.Position + new Vector3(-0.2f, 0.15f, 0f), new Color32(0xcb, 0xb5, 0x9e, 0xff), 0.15f, 0.8f, 0.5f, 0.2f, 0.3f);
                 });
@@ -81,6 +82,7 @@ namespace AmberDays.Interaction
             var a = new PlayerAction(2.6f) { to = StandPos, face = fp };
             a.At(0f, () => p.Play(PlayerAnimator.Action.Kneel_Down));
             a.At(0.4f, () => p.Play(PlayerAnimator.Action.Light_Fire));
+            a.At(0.6f, () => GameAudio.Play("sfx_match"));
             a.At(0.7f, () => Vfx.Spark(sp, gold));
             a.At(0.95f, () => Vfx.Spark(sp, gold));
             a.At(1.2f, () => Vfx.Spark(sp, gold, 6));

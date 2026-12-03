@@ -54,6 +54,7 @@ namespace AmberDays.Cat
                 var p0 = o.position;
                 Tweens.Run(0.35f, k => o.position = Vector3.Lerp(p0, dst, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.1f, () =>
                 {
+                    GameAudio.Play("sfx_cat");
                     cat.StartEating(o.gameObject);
                     SaveService.LogEvent("treat");
                 });
@@ -70,6 +71,7 @@ namespace AmberDays.Cat
             a.At(0f, () => p.Play(PlayerAnimator.Action.Pet_Cat));
             a.At(0.55f, () =>
             {
+                GameAudio.Play("sfx_cat_purr", 0.8f, 0f);
                 cat.Set(CatBrain.State.Petted, 3.5f);
                 SaveService.LogEvent("pet");
             });

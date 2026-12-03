@@ -365,6 +365,7 @@ namespace AmberDays.UI
             for (int i = 0; i < FishBook.All.Length; i++)
                 if (recs.TryGetValue(FishBook.All[i].name, out var r) && (latest == null || string.CompareOrdinal(r.first, latest) >= 0)) { latest = r.first ?? ""; selected = i; }
             Fill();
+            GameAudio.Play("sfx_page");
             overlay.style.display = DisplayStyle.Flex;
             open = true;
             PlayerController.InputBlocked = true;

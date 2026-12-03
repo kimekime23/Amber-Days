@@ -55,3 +55,9 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+
+# 사운드 원본(VARCO에서 받은 wav·mp3, 로컬 보관). 게임용 ogg는 Sound/*.ogg, Assets/AmberDays/Resources/Audio
+/Sound/_original/
+/Sound/_prev/
+
